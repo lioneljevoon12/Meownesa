@@ -11,7 +11,7 @@
 
 | Kode Task | Nama Milestone | Rujukan | Status |
 |---|---|---|:---:|
-| **dev-frontend-00** | Fondasi: Scaffold Next.js, Tema dari Prototipe, Klien API, Layout Publik | Prototipe (design-system), Bab 2.7 | 🚧 **SEDANG DIKERJAKAN** |
+| **dev-frontend-00** | Fondasi: Scaffold Next.js, Tema dari Prototipe, Klien API, Layout Publik | Prototipe (design-system), Bab 2.7 | ✅ **SELESAI** |
 | **dev-frontend-01** | Beranda, Katalog Kucing, Detail Kucing, & Peta Persebaran | MEOW-F-01 s/d 06, F-38 s/d 40 | ⏳ Belum |
 | **dev-frontend-02** | Pengajuan Adopsi Publik (Formulir + Lampiran) & Pelacakan Status | MEOW-F-13 s/d 18, BR-03/04/14 | ⏳ Belum |
 | **dev-frontend-03** | Artikel & Edukasi, Informasi Donasi & Pelaporan | MEOW-F-34 s/d 37 | ⏳ Belum |
@@ -52,9 +52,10 @@
 - **Tujuan:** landasan yang dipakai semua halaman berikutnya.
 - **Isi:** proyek Next.js + TypeScript + Tailwind di `frontend/`; token desain dari prototipe; font (Baloo 2, Plus Jakarta Sans, Space Mono); klien API bertipe; header (navigasi + menu ponsel) dan footer sesuai prototipe; proksi `/api` ke backend; `.env.example`.
 - **Kriteria Keberhasilan:**
-  - [ ] `npm run dev`, `npm run typecheck`, dan `npm run build` berjalan tanpa galat.
-  - [ ] Header dan footer tampil sesuai prototipe di ponsel maupun desktop.
-  - [ ] Panggilan `GET /api/...` dari browser sampai ke Laravel lewat proksi.
+  - [x] `npm run dev`, `npm run typecheck`, dan `npm run build` berjalan tanpa galat.
+  - [x] Header dan footer tampil sesuai prototipe di ponsel maupun desktop.
+  - [x] Panggilan `GET /api/...` dari browser sampai ke Laravel lewat proksi.
+- **Catatan implementasi:** memakai Next.js 16 + React 19 + Tailwind 3.4 + TypeScript 5 (TypeScript 7 native ditunda: paket platformnya gagal dipasang di Windows). Instalasi npm di jaringan yang tidak stabil perlu `--fetch-retries`. Halaman beranda masih placeholder; landing sebenarnya di dev-frontend-01.
 - **Target File:** `frontend/package.json`, `next.config.ts`, `tailwind.config.ts`, `src/app/layout.tsx`, `src/lib/api.ts`, `src/components/site-header.tsx`, `site-footer.tsx`.
 
 ### dev-frontend-01: Beranda, Katalog, Detail Kucing, & Peta
