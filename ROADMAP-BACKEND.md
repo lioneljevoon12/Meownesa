@@ -28,6 +28,7 @@
 | **dev-backend-16** | Modul Akun Mandiri (Ubah Password, Lupa/Reset Password, Profil, & Manajemen Sesi Login) | Kebutuhan produksi (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-17** | Modul Portal Adopter, Laporan Kondisi, Tarik Pengajuan, Catatan Internal, & Lembar BAST | MEOW-BR-13 (diperluas; di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-18** | Modul Data Operasional (Petugas Feeding, Jatuh Tempo Kesehatan, Profil Kucing, Penandaan Status & Riwayatnya) | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
+| **dev-backend-19** | Modul Laporan, Ekspor CSV & Impor Riwayat Feeding | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
 
 ---
 
@@ -648,6 +649,30 @@
   - **Penandaan massal** (maks 100 kucing, hanya Almarhum/Hilang) memproses tiap kucing mandiri dan melaporkan `diubah` | `dilewati` beserta alasannya; dicatat sekali di audit log (tidak dicatat bila tidak ada yang berubah).
   - **Perbaikan zona waktu:** tanggal bertipe `date` tersimpan sebagai tengah malam UTC, sehingga membandingkannya langsung dengan "hari ini WIB" meleset (jatuh tempo hari ini tidak terhitung; usia 6 bulan terbaca 5). Perbandingan kini memakai tanggal teks `Y-m-d` WIB.
   - **Kontrak API bertambah:** payload publik kucing memuat `warna_bulu` dan `perkiraan_usia_bulan`; catatan kesehatan admin memuat `jatuh_tempo_berikutnya`.
+
+---
+
+### dev-backend-19: Modul Laporan, Ekspor CSV & Impor Riwayat Feeding
+
+- **Deskripsi & Tujuan:**
+  Pengurus perlu melapor ke pihak kampus dan membawa riwayat presensi lama dari spreadsheet. Modul ini memberi laporan bulanan, tren, ekspor CSV, dan impor feeding dari CSV. *Di luar proposal.*
+- **Fitur & Endpoint API / Controller:**
+  - `GET /api/admin/laporan/bulanan?bulan=YYYY-MM` (bawaan bulan berjalan WIB) dan `GET /api/admin/laporan/tren?jumlah_bulan=2..24`.
+  - `GET /api/admin/ekspor/{kucing|feeding|kesehatan|adopsi}?dari=&sampai=&pemisah=titik_koma|koma`.
+  - `POST /api/admin/impor/feeding` (multipart `berkas`, opsional `simulasi=1`).
+- **Kriteria Keberhasilan (Acceptance Criteria):**
+  - [x] Angka laporan benar di batas bulan (hari pertama/terakhir ikut, pergantian bulan menurut WIB, bukan UTC).
+  - [x] CSV dapat dibuka di Excel (UTF-8 + BOM) dan aman dari CSV injection.
+  - [x] Impor aman diulang, melapor per baris, dan dapat disimulasikan lebih dulu.
+- **Target File / Komponen:**
+  - `app/Services/LaporanService.php`, `EksporCsvService.php`, `ImporFeedingService.php`
+  - `app/Http/Controllers/LaporanController.php`, `EksporImporController.php`; 4 FormRequest (`LaporanBulananRequest`, `LaporanTrenRequest`, `EksporCsvRequest`, `ImporFeedingRequest`)
+  - `tests/Feature/LaporanEksporImporApiTest.php` (23 tes)
+- **Catatan implementasi:**
+  - **Laporan** dihitung langsung dari tabel sumber (tanpa cache). Kolom bertanggal dibandingkan sebagai teks `Y-m-d` / `whereDate` (kolom bercast `date` tersimpan `Y-m-d 00:00:00` di SQLite, sehingga `whereBetween` biasa melewatkan hari terakhir); kolom waktu (`created_at`, UTC) dikonversi ke WIB sebelum dikelompokkan. Persen = null bila belum ada catatan (bukan 0%). Sterilisasi/jumlah kucing di kampus adalah kondisi SAAT INI, bukan potret akhir bulan.
+  - **Ekspor** ditulis bertahap per 500 baris (hemat memori), UTF-8 + BOM, pemisah bawaan titik koma (Excel Indonesia). Sel yang diawali `= + - @` tab/CR diberi awalan apostrof (CSV injection). Ekspor pengajuan memuat nama + kontak tetapi TIDAK alamat/dokumen. Karena memuat data pribadi, setiap ekspor dicatat di audit log (`EKSPOR`), padahal middleware audit hanya mencatat perubahan data (dicatat manual lewat `AuditLogger`).
+  - **Impor feeding** menerima pemisah `;` `,` atau tab (dideteksi dari judul), judul kolom tidak peka huruf besar/kecil, sandi Windows-1252 dikonversi, tanggal `YYYY-MM-DD` / `DD/MM/YYYY` / `DD-MM-YYYY`, status `Done`/`Not yet` dikenali. Maks 2000 baris dan 2 MB. UUID tiap baris diturunkan deterministik dari (tanggal, lokasi, kucing) sehingga mengunggah ulang tidak menggandakan data. Tiap baris mandiri, dilaporkan `dibuat | sudah_ada | ditolak | valid` dengan nomor baris asli. Kucing yang sudah tiada tetap boleh diimpor (data historis); aturan tanggal masa depan dan duplikat tetap berlaku. Audit `IMPOR_FEEDING` hanya bila ada data baru (simulasi dan impor ulang tidak dicatat).
+  - Atribut audit (`LEWATI`/`AKTIVITAS_KHUSUS`) harus diset lewat `request()`, bukan FormRequest (salinan tidak sampai ke middleware).
 
 ---
 

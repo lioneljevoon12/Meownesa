@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "MeowNesa API (dev-backend-01 s/d 18)",
+    "name": "MeowNesa API (dev-backend-01 s/d 19)",
     "description": "Koleksi uji API MeowNesa.\n\n1. Isi variabel koleksi `password` (password akun seed di database/seeders/UserSeeder.php).\n2. Pastikan `php artisan serve` berjalan.\n3. Jalankan folder \"0. Login\" lebih dulu, lalu folder lain berurutan (atau Run collection).\n\nToken dan id disimpan otomatis oleh skrip test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -10583,7 +10583,542 @@
       ]
     },
     {
-      "name": "22. Bersih-bersih",
+      "name": "22. Laporan, Ekspor & Impor (dev-backend-19)",
+      "item": [
+        {
+          "name": "Laporan bulanan (bulan berjalan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Struktur laporan\", function () { pm.expect(j.data).to.include.keys(\"bulan\", \"dari\", \"sampai\", \"kucing\", \"sterilisasi\", \"kesehatan\", \"adopsi\", \"pemantauan\", \"feeding\"); pm.expect(j.data.feeding).to.include.keys(\"tuntas\", \"belum\", \"persen_tuntas\", \"hari_tercatat\", \"per_lokasi\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan/bulanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan",
+                "bulanan"
+              ]
+            },
+            "description": "Satu bulan kalender menurut WIB: kucing (baru, ditandai almarhum/hilang, ditemukan kembali), sterilisasi, tindakan kesehatan per jenis, adopsi (pengajuan per status, selesai, rata-rata hari proses), pemantauan pasca-adopsi, dan feeding (tuntas/belum, persen, per lokasi). persen_tuntas = null bila belum ada catatan. Untuk laporan ke pihak kampus."
+          }
+        },
+        {
+          "name": "Laporan bulan tertentu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Bulan sesuai\", function () { pm.expect(j.data.bulan).to.eql(\"2026-01\"); pm.expect(j.data.sampai).to.eql(\"2026-01-31\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan/bulanan?bulan=2026-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan",
+                "bulanan"
+              ],
+              "query": [
+                {
+                  "key": "bulan",
+                  "value": "2026-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan bulan di masa depan ditolak (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan/bulanan?bulan=2099-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan",
+                "bulanan"
+              ],
+              "query": [
+                {
+                  "key": "bulan",
+                  "value": "2099-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tren 6 bulan terakhir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"6 titik, terlama dulu\", function () { pm.expect(j.data).to.have.length(6); j.data.forEach(x => pm.expect(x).to.include.keys(\"bulan\", \"kucing_baru\", \"pengajuan_masuk\", \"adopsi_selesai\", \"tindakan_sterilisasi\", \"kucing_tiada_hilang\", \"feeding_tuntas\", \"feeding_belum\", \"persen_tuntas\")); pm.expect(j.data[0].bulan < j.data[5].bulan).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan/tren?jumlah_bulan=6",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan",
+                "tren"
+              ],
+              "query": [
+                {
+                  "key": "jumlah_bulan",
+                  "value": "6"
+                }
+              ]
+            },
+            "description": "Deret bulanan siap digambar sebagai grafik (2 s/d 24 bulan, bawaan 12). Bulan berjalan ikut dihitung dan belum final."
+          }
+        },
+        {
+          "name": "Tren di luar batas ditolak (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan/tren?jumlah_bulan=99",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan",
+                "tren"
+              ],
+              "query": [
+                {
+                  "key": "jumlah_bulan",
+                  "value": "99"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ekspor CSV kucing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"CSV UTF-8 berisi judul kolom\", function () { pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/csv\"); pm.expect(pm.response.text()).to.include(\"kode_kucing\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/kucing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "kucing"
+              ]
+            },
+            "description": "Unduh CSV (UTF-8 + BOM, pemisah titik koma agar rapi di Excel Indonesia; ?pemisah=koma untuk koma). Tiap ekspor dicatat di audit log (EKSPOR). Sel yang diawali = + - @ dinetralkan agar tidak dieksekusi sebagai rumus."
+          }
+        },
+        {
+          "name": "Ekspor CSV feeding dengan rentang tanggal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Judul kolom feeding\", function () { pm.expect(pm.response.text()).to.include(\"status_pemberian\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/feeding?dari=2026-01-01&sampai=2026-12-31&pemisah=koma",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "feeding"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-01-01"
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-12-31"
+                },
+                {
+                  "key": "pemisah",
+                  "value": "koma"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ekspor CSV kesehatan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/kesehatan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "kesehatan"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ekspor CSV pengajuan adopsi (kontak, tanpa alamat)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Tanpa kolom alamat\", function () { pm.expect(pm.response.text()).to.not.include(\"alamat\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/adopsi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "adopsi"
+              ]
+            },
+            "description": "Memuat nama + kontak pemohon (data pribadi) tetapi TIDAK alamat dan dokumen. Gunakan seperlunya."
+          }
+        },
+        {
+          "name": "Ekspor jenis tak dikenal (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ekspor rentang terbalik ditolak (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/ekspor/feeding?dari=2026-11-10&sampai=2026-11-01",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "ekspor",
+                "feeding"
+              ],
+              "query": [
+                {
+                  "key": "dari",
+                  "value": "2026-11-10"
+                },
+                {
+                  "key": "sampai",
+                  "value": "2026-11-01"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Impor feeding: simulasi (pilih berkas CSV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 422\", function () { pm.expect([200, 422]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/impor/feeding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "impor",
+                "feeding"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "berkas",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "simulasi",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Pilih berkas .csv (maks 2 MB / 2000 baris) lewat tombol Select Files; 422 wajar bila belum dipilih. Kolom: tanggal (YYYY-MM-DD / DD/MM/YYYY), status (Tuntas/Belum/Terjadwal, juga Done / Not yet), lokasi dan/atau kode_kucing, opsional kampus & catatan. simulasi=1 hanya memeriksa: tiap baris dilaporkan valid/ditolak beserta alasannya, tanpa menyimpan."
+          }
+        },
+        {
+          "name": "Impor feeding: sungguhan (pilih berkas CSV)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 422\", function () { pm.expect([200, 422]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/impor/feeding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "impor",
+                "feeding"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "berkas",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "description": "Aman diulang: berkas yang sama dua kali tidak menggandakan data (baris dilaporkan sudah_ada). Tiap baris diproses mandiri; yang salah ditolak dengan nomor baris aslinya tanpa menggagalkan yang lain. Petugas = akun yang mengimpor. Dicatat di audit log (IMPOR_FEEDING) hanya bila ada data baru."
+          }
+        }
+      ]
+    },
+    {
+      "name": "23. Bersih-bersih",
       "item": [
         {
           "name": "Hapus kucing uji",

@@ -15,7 +15,10 @@ use App\Http\Controllers\InfoPublikController;
 use App\Http\Controllers\KampusController;
 use App\Http\Controllers\KucingAdminController;
 use App\Http\Controllers\KucingController;
+use App\Http\Controllers\EksporImporController;
 use App\Http\Controllers\LaporanAdopterAdminController;
+use App\Http\Controllers\LaporanController;
+use App\Services\EksporCsvService;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\LupaPasswordController;
 use App\Http\Controllers\NotifikasiController;
@@ -178,6 +181,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     // dev-backend-15: dukungan offline PWA. Tarik perubahan (hanya baca) dan kirim catatan kesehatan massal.
     Route::get('sync/pull', [SinkronController::class, 'tarik']);
     Route::post('kesehatan/batch', [RiwayatKesehatanAdminController::class, 'batch'])->middleware('audit:riwayat_kesehatan,BATCH_CREATE');
+
+    // dev-backend-19: laporan bulanan + tren, ekspor CSV (dicatat di audit log), dan impor riwayat feeding dari CSV.
+    Route::get('laporan/bulanan', [LaporanController::class, 'bulanan']);
+    Route::get('laporan/tren', [LaporanController::class, 'tren']);
+    Route::get('ekspor/{jenis}', [EksporImporController::class, 'ekspor'])->whereIn('jenis', EksporCsvService::JENIS);
+    Route::post('impor/feeding', [EksporImporController::class, 'imporFeeding'])->middleware('audit:pemberian_makan');
 
     // dev-backend-13: statistik dashboard (hanya baca)
     Route::get('dashboard/stats', [DashboardController::class, 'stats']);
