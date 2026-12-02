@@ -29,6 +29,7 @@
 | **dev-backend-17** | Modul Portal Adopter, Laporan Kondisi, Tarik Pengajuan, Catatan Internal, & Lembar BAST | MEOW-BR-13 (diperluas; di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-18** | Modul Data Operasional (Petugas Feeding, Jatuh Tempo Kesehatan, Profil Kucing, Penandaan Status & Riwayatnya) | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-19** | Modul Laporan, Ekspor CSV & Impor Riwayat Feeding | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
+| **dev-backend-20** | Modul Privasi: Retensi Data Pelamar (hapus 14 hari setelah ditolak/dibatalkan) | Kebutuhan privasi (di luar proposal) | ✅ **SELESAI** |
 
 ---
 
@@ -673,6 +674,33 @@
   - **Ekspor** ditulis bertahap per 500 baris (hemat memori), UTF-8 + BOM, pemisah bawaan titik koma (Excel Indonesia). Sel yang diawali `= + - @` tab/CR diberi awalan apostrof (CSV injection). Ekspor pengajuan memuat nama + kontak tetapi TIDAK alamat/dokumen. Karena memuat data pribadi, setiap ekspor dicatat di audit log (`EKSPOR`), padahal middleware audit hanya mencatat perubahan data (dicatat manual lewat `AuditLogger`).
   - **Impor feeding** menerima pemisah `;` `,` atau tab (dideteksi dari judul), judul kolom tidak peka huruf besar/kecil, sandi Windows-1252 dikonversi, tanggal `YYYY-MM-DD` / `DD/MM/YYYY` / `DD-MM-YYYY`, status `Done`/`Not yet` dikenali. Maks 2000 baris dan 2 MB. UUID tiap baris diturunkan deterministik dari (tanggal, lokasi, kucing) sehingga mengunggah ulang tidak menggandakan data. Tiap baris mandiri, dilaporkan `dibuat | sudah_ada | ditolak | valid` dengan nomor baris asli. Kucing yang sudah tiada tetap boleh diimpor (data historis); aturan tanggal masa depan dan duplikat tetap berlaku. Audit `IMPOR_FEEDING` hanya bila ada data baru (simulasi dan impor ulang tidak dicatat).
   - Atribut audit (`LEWATI`/`AKTIVITAS_KHUSUS`) harus diset lewat `request()`, bukan FormRequest (salinan tidak sampai ke middleware).
+
+---
+
+### dev-backend-20: Modul Privasi - Retensi Data Pelamar (14 Hari)
+
+- **Deskripsi & Tujuan:**
+  Pelamar yang tidak jadi mengadopsi tidak perlu datanya disimpan selamanya (KTP, alamat, kontak). Keputusan pengurus: data dihapus 14 hari setelah pengajuan ditolak. *Di luar proposal.*
+- **Fitur & Endpoint API / Controller:**
+  - Perintah `php artisan privasi:bersihkan` (`--simulasi` untuk menghitung saja), terjadwal harian 03.30 WIB.
+  - Pelacakan publik memuat `akan_dihapus_pada` dan `data_dihapus`; detail pengajuan admin memuat kedua penanda yang sama.
+  - Konfigurasi `config/privasi.php`: `PRIVASI_RETENSI_HARI` (bawaan 14) dan daftar status yang dikenai retensi.
+- **Kriteria Keberhasilan (Acceptance Criteria):**
+  - [x] Pengajuan DITOLAK/DIBATALKAN dibersihkan tepat 14 hari setelah berakhir, tidak lebih awal.
+  - [x] Nama, kontak, alamat, berkas (di disk), screening, catatan internal, dan notifikasi pengajuan itu terhapus.
+  - [x] Pelamar diberi tahu tanggal penghapusan dan, sesudahnya, bahwa datanya sudah dihapus.
+  - [x] Laporan dan statistik tetap benar; pengajuan SELESAI tidak pernah disentuh.
+- **Target File / Komponen:**
+  - `app/Services/PrivasiRetensiService.php`, `app/Console/Commands/BersihkanPrivasi.php`, `config/privasi.php`
+  - Migrasi `2026_12_03_000001_add_retention_columns_to_pengajuan_adopsi.php`; hook `saving` di `PengajuanAdopsi`
+  - `tests/Feature/PrivasiRetensiApiTest.php` (16 tes)
+- **Catatan implementasi:**
+  - **"Dihapus" = dianonimkan, bukan baris dibuang.** Data pribadi dan berkas benar-benar hilang; kerangka baris (nomor, kode tracking, kucing, status, tanggal) dipertahankan agar jumlah pengajuan di laporan bulanan/tren tidak berubah dan pelamar yang membuka halaman pelacakan melihat "data sudah dihapus", bukan "tidak ditemukan". Nama diganti `Data dihapus`, kontak/alamat `-`. Audit log hanya memuat id sehingga tidak perlu dihapus (`ANONIMISASI_PENGAJUAN`).
+  - **DIBATALKAN ikut dikenai** (pelamar menarik sendiri) selain DITOLAK, karena alasan privasinya sama. Untuk hanya DITOLAK, ubah `status` di `config/privasi.php`.
+  - **Waktu berakhir** dicatat di model (`diputuskan_pada`) sehingga semua jalur tercakup: keputusan admin, pelamar menarik, dan penutupan otomatis antrean saat kucing diadopsi orang lain. Tidak bergeser saat baris disimpan ulang. Pengajuan lama diisi dari `updated_at` saat migrasi; yang waktunya tidak diketahui tidak pernah dihapus otomatis.
+  - **Batas aman:** pengajuan SELESAI atau yang punya serah terima tidak pernah dibersihkan. Status diperiksa ulang setelah baris dikunci. Berkas disk dihapus SETELAH basis data berhasil diubah. Satu kegagalan dicatat di log dan tidak menghentikan yang lain; aman dijalankan berulang.
+  - Catatan internal baru pada pengajuan yang datanya sudah dihapus ditolak (422).
+  - **Perlu cron `schedule:run`** di server (sama dengan notifikasi dan sinkronisasi). Tanpa itu, penghapusan tidak berjalan; periksa dengan `php artisan privasi:bersihkan --simulasi`.
 
 ---
 

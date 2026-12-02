@@ -15,3 +15,6 @@ Schedule::command('notifikasi:kirim')->everyFiveMinutes()->withoutOverlapping();
 
 // dev-backend-15: buang catatan penghapusan sinkronisasi offline yang sudah lewat masa simpan.
 Schedule::command('sync:bersihkan')->dailyAt('03:00')->timezone('Asia/Jakarta')->withoutOverlapping();
+
+// dev-backend-20: hapus data pribadi pelamar yang pengajuannya ditolak/dibatalkan lebih dari PRIVASI_RETENSI_HARI (bawaan 14 hari).
+Schedule::command('privasi:bersihkan')->dailyAt('03:30')->timezone('Asia/Jakarta')->withoutOverlapping();

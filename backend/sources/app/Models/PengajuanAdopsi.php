@@ -62,7 +62,44 @@ class PengajuanAdopsi extends Model
 
     protected $casts = [
         'tanggal_pengajuan' => 'date',
+        'diputuskan_pada'   => 'datetime',
+        'dianonimkan_pada'  => 'datetime',
     ];
+
+    /**
+     * Retensi (dev-backend-20): saat status berpindah ke status akhir tanpa adopsi (DITOLAK/DIBATALKAN), catat waktunya
+     * sebagai patokan hitungan hari penghapusan data pribadi. Dipasang di model agar SEMUA jalur tercakup (keputusan
+     * admin, pelamar menarik, penutupan otomatis saat kucing diadopsi orang lain).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $p) {
+            if ($p->isDirty('status_pengajuan') && $p->diputuskan_pada === null
+                && in_array($p->status_pengajuan, config('privasi.status'), true)) {
+                $p->diputuskan_pada = now();
+            }
+        });
+    }
+
+    /**
+     * Tanggal (WIB, Y-m-d) data pribadi pelamar dijadwalkan terhapus; null bila tidak berlaku (status lain,
+     * sudah terhapus, atau waktu keputusan tidak diketahui). Pembersihan berjalan sekali sehari, jadi penghapusan
+     * nyata terjadi pada atau sedikit setelah tanggal ini.
+     */
+    public function akanDihapusPada(): ?string
+    {
+        if ($this->dianonimkan_pada !== null || $this->diputuskan_pada === null || ! in_array($this->status_pengajuan, config('privasi.status'), true)) {
+            return null;
+        }
+
+        return $this->diputuskan_pada->copy()->setTimezone(PemberianMakan::ZONA_WAKTU)->addDays(config('privasi.retensi_hari'))->toDateString();
+    }
+
+    /** Data pribadi dan berkasnya sudah dihapus sesuai kebijakan retensi. */
+    public function sudahDianonimkan(): bool
+    {
+        return $this->dianonimkan_pada !== null;
+    }
 
     /* ================= RELASI ELOQUENT ================= */
 

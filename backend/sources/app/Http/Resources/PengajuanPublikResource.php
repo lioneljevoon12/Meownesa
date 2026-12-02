@@ -20,6 +20,11 @@ class PengajuanPublikResource extends JsonResource
     {
         [$label, $keterangan] = PengajuanAdopsi::TEKS_PUBLIK[$this->status_pengajuan] ?? [$this->status_pengajuan, ''];
         $s = $this->status_pengajuan;
+        if ($this->sudahDianonimkan()) {
+            $keterangan = 'Sesuai kebijakan privasi, data pribadi dan berkas pengajuan ini sudah dihapus dari sistem kami.';
+        } elseif ($this->akanDihapusPada()) {
+            $keterangan .= ' Data pribadi dan berkas Anda akan kami hapus dari sistem pada '.$this->akanDihapusPada().'.';
+        }
 
         return [
             'nomor_pengajuan'   => $this->nomor_pengajuan,
@@ -34,7 +39,10 @@ class PengajuanPublikResource extends JsonResource
             ],
             'tanggal_pengajuan' => $this->tanggal_pengajuan->format('Y-m-d'),
             'diperbarui_pada'   => $this->updated_at?->toIso8601String(),
-            'nama_depan'        => explode(' ', trim($this->nama_pemohon))[0],
+            // Retensi (dev-backend-20): pengajuan yang berakhir tanpa adopsi dihapus data pribadinya setelah 14 hari.
+            'akan_dihapus_pada' => $this->akanDihapusPada(),
+            'data_dihapus'      => $this->sudahDianonimkan(),
+            'nama_depan'        => $this->sudahDianonimkan() ? null : explode(' ', trim($this->nama_pemohon))[0],
             'kucing'            => $this->whenLoaded('kucing', fn () => [
                 'id_kucing'   => $this->kucing->id_kucing,
                 'kode_kucing' => $this->kucing->kode_kucing,

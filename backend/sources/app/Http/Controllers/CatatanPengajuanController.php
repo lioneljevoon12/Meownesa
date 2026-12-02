@@ -7,6 +7,7 @@ use App\Http\Resources\CatatanPengajuanResource;
 use App\Models\CatatanPengajuan;
 use App\Models\PengajuanAdopsi;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Catatan internal per pengajuan adopsi, termasuk hasil/rencana kunjungan rumah (dev-backend-17).
@@ -26,7 +27,9 @@ class CatatanPengajuanController extends Controller
 
     public function store(StoreCatatanPengajuanRequest $request, int $pengajuan): JsonResponse
     {
-        PengajuanAdopsi::findOrFail($pengajuan);
+        if (PengajuanAdopsi::findOrFail($pengajuan)->sudahDianonimkan()) {
+            throw ValidationException::withMessages(['pengajuan' => 'Data pribadi pengajuan ini sudah dihapus sesuai kebijakan retensi, sehingga catatan baru tidak dapat ditambahkan.']);
+        }
 
         $catatan = CatatanPengajuan::create([
             'id_pengajuan'      => $pengajuan,

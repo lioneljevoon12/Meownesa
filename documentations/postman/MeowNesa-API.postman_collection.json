@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "MeowNesa API (dev-backend-01 s/d 19)",
+    "name": "MeowNesa API (dev-backend-01 s/d 20)",
     "description": "Koleksi uji API MeowNesa.\n\n1. Isi variabel koleksi `password` (password akun seed di database/seeders/UserSeeder.php).\n2. Pastikan `php artisan serve` berjalan.\n3. Jalankan folder \"0. Login\" lebih dulu, lalu folder lain berurutan (atau Run collection).\n\nToken dan id disimpan otomatis oleh skrip test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -11118,7 +11118,95 @@
       ]
     },
     {
-      "name": "23. Bersih-bersih",
+      "name": "23. Privasi: Retensi Data Pelamar 14 Hari (dev-backend-20)",
+      "item": [
+        {
+          "name": "Pelacakan memuat penanda retensi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ada penanda retensi\", function () { pm.expect(j.data).to.include.keys(\"akan_dihapus_pada\", \"data_dihapus\", \"nama_depan\"); pm.expect(j.data.data_dihapus).to.be.a(\"boolean\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/adopsi/tracking/{{kode_tracking}}?nomor_pengajuan={{nomor_pengajuan}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "adopsi",
+                "tracking",
+                "{{kode_tracking}}"
+              ],
+              "query": [
+                {
+                  "key": "nomor_pengajuan",
+                  "value": "{{nomor_pengajuan}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Pengajuan yang DITOLAK atau DIBATALKAN menampilkan akan_dihapus_pada (tanggal WIB) dan catatannya di keterangan. Setelah dibersihkan: data_dihapus = true, nama_depan = null, lampiran kosong. Status lain: akan_dihapus_pada = null."
+          }
+        },
+        {
+          "name": "Detail pengajuan (admin) memuat status penghapusan data",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ada penanda retensi\", function () { pm.expect(j.data).to.include.keys(\"data_dihapus\", \"akan_dihapus_pada\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/adopsi/{{id_pengajuan_adopsi}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "adopsi",
+                "{{id_pengajuan_adopsi}}"
+              ]
+            },
+            "description": "Pembersihan dijalankan terjadwal setiap hari 03.30 WIB (php artisan privasi:bersihkan; --simulasi untuk menghitung saja). Menghapus nama, kontak, alamat, berkas lampiran, hasil screening, catatan internal, dan riwayat notifikasi pengajuan yang DITOLAK/DIBATALKAN lebih dari PRIVASI_RETENSI_HARI (bawaan 14) hari. Kerangka baris dipertahankan agar laporan tetap benar. Dicatat di audit log (ANONIMISASI_PENGAJUAN). Pengajuan SELESAI tidak disentuh."
+          }
+        }
+      ]
+    },
+    {
+      "name": "24. Bersih-bersih",
       "item": [
         {
           "name": "Hapus kucing uji",

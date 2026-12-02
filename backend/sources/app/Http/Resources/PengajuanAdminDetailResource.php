@@ -15,6 +15,8 @@ class PengajuanAdminDetailResource extends PengajuanAdminResource
         unset($dasar['hasil_screening']);
 
         return $dasar + [
+            'data_dihapus'    => $this->sudahDianonimkan(),
+            'akan_dihapus_pada' => $this->akanDihapusPada(),
             'alamat'          => $this->alamat,
             'kode_tracking'   => $this->kode_tracking,
             'lampiran'        => $this->whenLoaded('lampiranPengajuan', fn () => $this->lampiranPengajuan->map(fn ($l) => [
