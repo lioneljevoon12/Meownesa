@@ -1,0 +1,180 @@
+# ROADMAP PENGEMBANGAN FRONTEND MEOWNESA (MEOW-DEV-ROADMAP-FE)
+
+> **Dokumen Rujukan:** Proposal Pengembangan Website MeowNesa (Kelompok 7, Pemrograman Web, D4 Manajemen Informatika, Fakultas Vokasi, Universitas Negeri Surabaya, 2026), prototipe UI di `Prototyping/Frontend Initial Overview/MeowNesa UI UX EARLY`, dan kontrak API di [ROADMAP-BACKEND.md](ROADMAP-BACKEND.md) (20 modul backend sudah selesai; koleksi Postman di `documentations/postman`).
+> **Teknologi:** Next.js (App Router) + TypeScript + Tailwind CSS 3, ikon `lucide-react`, peta Leaflet, dibuat sebagai PWA di tahap akhir. Kode di folder `frontend/`.
+> **Standar Penamaan Task:** `dev-frontend-00`, `dev-frontend-01`, dst. (sama dengan `dev-backend-xx`), dipakai pada pesan commit: `feat(frontend): [dev-frontend-01] ...`.
+> **Alur kerja:** satu milestone dikerjakan sampai selesai (berjalan di browser + lolos `npm run typecheck` dan `npm run build`), diperbarui di dokumen ini, lalu di-commit langsung ke `main`.
+
+---
+
+## 📋 Daftar Milestone Frontend (Overview)
+
+| Kode Task | Nama Milestone | Rujukan | Status |
+|---|---|---|:---:|
+| **dev-frontend-00** | Fondasi: Scaffold Next.js, Tema dari Prototipe, Klien API, Layout Publik | Prototipe (design-system), Bab 2.7 | 🚧 **SEDANG DIKERJAKAN** |
+| **dev-frontend-01** | Beranda, Katalog Kucing, Detail Kucing, & Peta Persebaran | MEOW-F-01 s/d 06, F-38 s/d 40 | ⏳ Belum |
+| **dev-frontend-02** | Pengajuan Adopsi Publik (Formulir + Lampiran) & Pelacakan Status | MEOW-F-13 s/d 18, BR-03/04/14 | ⏳ Belum |
+| **dev-frontend-03** | Artikel & Edukasi, Informasi Donasi & Pelaporan | MEOW-F-34 s/d 37 | ⏳ Belum |
+| **dev-frontend-04** | Autentikasi & Kerangka Panel Admin (Login, Aktivasi, Lupa/Reset Password, Sesi) | MEOW-F-41 s/d 44, NF-01 s/d 03 | ⏳ Belum |
+| **dev-frontend-05** | Dashboard Admin & Notifikasi | MEOW-F-38, F-40, F-30 s/d 33 | ⏳ Belum |
+| **dev-frontend-06** | Manajemen Data Kucing (CRUD, Galeri Foto, Penandaan Status) | MEOW-F-01 s/d 06 (sisi admin) | ⏳ Belum |
+| **dev-frontend-07** | Antrean Adopsi Admin (Screening, Keputusan, Catatan, Serah Terima, BAST) | MEOW-F-19 s/d 24, BR-05 s/d 08 | ⏳ Belum |
+| **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ⏳ Belum |
+| **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ⏳ Belum |
+| **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ⏳ Belum |
+| **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ⏳ Belum |
+| **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ⏳ Belum |
+| **dev-frontend-13** | Portal Adopter (Kucing Saya & Kirim Laporan Kondisi) | MEOW-F-26, BR-13 | ⏳ Belum |
+| **dev-frontend-14** | PWA Offline untuk Petugas Lapangan (Sinkronisasi, Antrean Tulis, Pasang ke Layar Utama) | Tujuan proyek: mobilitas lapangan | ⏳ Belum |
+| **dev-frontend-15** | Penyempurnaan & Rilis (Aksesibilitas, SEO, Performa, Uji Alur, Deploy) | MEOW-NF-xx | ⏳ Belum |
+
+**Urutan kerja:** 00 → 01 → 02 → 03 (seluruh sisi publik, tanpa login) → 04 → 05 → 06 → 07 → 08 → 09 → 10 → 11 → 12 → 13 → 14 → 15. Sisi publik didahulukan karena tidak butuh login dan paling cepat terlihat hasilnya; PWA offline dikerjakan setelah halaman admin yang akan di-offline-kan sudah jadi.
+
+---
+
+## 🧭 Konvensi Bersama (berlaku untuk semua milestone)
+
+- **Struktur:** `frontend/src/app` (rute), `src/components` (komponen bersama), `src/lib` (klien API, util), `src/features/<fitur>` (komponen + tipe + pemanggil API per fitur, mulai dev-frontend-01).
+- **Panggilan API:** hanya lewat `src/lib/api.ts` (pembungkus `{success, message, data, meta}`, galat 422 per field, 401 memicu keluar). Browser memanggil `/api/...` di domain frontend; `next.config.ts` meneruskannya ke Laravel (`BACKEND_URL`), sehingga tanpa urusan CORS.
+- **Desain:** token warna/huruf dari prototipe (`magenta`, `sun`, `coral`, `cream`, `ink`, `line`; Baloo 2 + Plus Jakarta Sans + Space Mono). Tampilan mengikuti prototipe, diadaptasi agar responsif dan aksesibel.
+- **Keadaan halaman:** setiap halaman berdata wajib punya keadaan *memuat*, *kosong*, *galat* (dengan tombol coba lagi), dan *berhasil*.
+- **Formulir:** validasi sisi klien untuk kenyamanan, tetapi pesan galat dari backend (422) selalu ditampilkan di bawah field yang bersangkutan.
+- **Keamanan:** isi artikel dirender sebagai Markdown (bukan HTML mentah); data pribadi (nama, kontak, alamat) tidak pernah ditaruh di URL atau log; peran diperiksa di sisi klien hanya untuk navigasi, keputusan akses tetap di backend.
+- **Bahasa:** seluruh teks antarmuka berbahasa Indonesia.
+- **Definisi selesai:** halaman jalan di browser (layar ponsel dan desktop), `npm run typecheck` dan `npm run build` lolos, kriteria keberhasilan di bawah tercentang, dokumen ini diperbarui, commit ke `main`.
+
+---
+
+## 🛠️ Rincian Milestone
+
+### dev-frontend-00: Fondasi (Scaffold, Tema, Klien API, Layout Publik)
+
+- **Tujuan:** landasan yang dipakai semua halaman berikutnya.
+- **Isi:** proyek Next.js + TypeScript + Tailwind di `frontend/`; token desain dari prototipe; font (Baloo 2, Plus Jakarta Sans, Space Mono); klien API bertipe; header (navigasi + menu ponsel) dan footer sesuai prototipe; proksi `/api` ke backend; `.env.example`.
+- **Kriteria Keberhasilan:**
+  - [ ] `npm run dev`, `npm run typecheck`, dan `npm run build` berjalan tanpa galat.
+  - [ ] Header dan footer tampil sesuai prototipe di ponsel maupun desktop.
+  - [ ] Panggilan `GET /api/...` dari browser sampai ke Laravel lewat proksi.
+- **Target File:** `frontend/package.json`, `next.config.ts`, `tailwind.config.ts`, `src/app/layout.tsx`, `src/lib/api.ts`, `src/components/site-header.tsx`, `site-footer.tsx`.
+
+### dev-frontend-01: Beranda, Katalog, Detail Kucing, & Peta
+
+- **Tujuan:** pengunjung dapat mengenal populasi kucing kampus dan menemukan kucing yang bisa diadopsi.
+- **Halaman:** `/` (hero, statistik singkat, kucing unggulan, kampanye kalung, artikel terbaru, ajakan Jaga Satwa), `/kucing` (daftar + filter kampus/lokasi/usia/jenis kelamin/status steril + pencarian + paginasi), `/kucing/[id]` (galeri foto, profil, status, tombol Ajukan Adopsi bila Tersedia), `/peta` (peta Leaflet dua kampus).
+- **API:** `GET /api/kucing`, `GET /api/kucing/{id}`, `GET /api/kampus`, `GET /api/lokasi`, `GET /api/peta/persebaran`, `GET /api/info-publik`. Daftar kucing mendukung ETag/304 (`cache.publik`).
+- **Rujukan prototipe:** `index.html`, `src/cat-informations/*`.
+- **Kriteria Keberhasilan:**
+  - [ ] Filter dan pencarian tercermin di URL (dapat dibagikan dan tombol kembali berfungsi).
+  - [ ] Hanya kucing yang dikembalikan backend yang tampil; perkiraan usia dan warna bulu ditampilkan bila ada.
+  - [ ] Peta menampilkan titik lokasi dengan jumlah kucing dan jumlah siap adopsi; klik titik menuju daftar kucing lokasi itu.
+  - [ ] Keadaan memuat/kosong/galat tersedia; gambar memakai `alt` yang bermakna.
+
+### dev-frontend-02: Pengajuan Adopsi Publik & Pelacakan
+
+- **Tujuan:** calon adopter mengajukan tanpa akun dan memantau statusnya.
+- **Halaman:** `/adopsi` (pilih kucing Tersedia, formulir identitas + alamat + unggah KTP/foto rumah), `/adopsi/lacak` (kode tracking + nomor pengajuan), `/adopsi/lacak/[kode]` (linimasa tahap, status, lampiran, tarik pengajuan, ganti lampiran).
+- **API:** `POST /api/adopsi/ajukan`, `POST /api/adopsi/upload-lampiran`, `GET /api/adopsi/tracking/{kode}`, `POST /api/adopsi/tracking/{kode}/tarik`, `DELETE /api/adopsi/tracking/{kode}/lampiran/{id}`.
+- **Rujukan prototipe:** `src/adoption/apply.html`, `tracking.html`.
+- **Kriteria Keberhasilan:**
+  - [ ] Setelah mengajukan, nomor pengajuan dan kode tracking ditampilkan jelas dengan tombol salin dan peringatan untuk menyimpannya.
+  - [ ] Validasi berkas (jenis dan ukuran) di klien; galat 422 dan pembatasan laju (429) ditampilkan dengan ramah.
+  - [ ] Halaman pelacakan menampilkan tanggal rencana penghapusan data (`akan_dihapus_pada`) dan pesan "data sudah dihapus" bila `data_dihapus`.
+  - [ ] Kode tracking tidak dimasukkan ke log atau analitik.
+
+### dev-frontend-03: Artikel, Edukasi, Donasi & Pelaporan
+
+- **Halaman:** `/artikel` (daftar + kategori + paginasi), `/artikel/[slug]` (render Markdown aman), `/donasi` (rekening/QRIS dan kanal pelaporan dari backend).
+- **API:** `GET /api/artikel`, `/artikel/featured`, `/artikel/kategori`, `/artikel/{slug}`, `GET /api/info-publik`.
+- **Rujukan prototipe:** `src/cms-blog-awarness/*`, `src/donation/index.html`.
+- **Kriteria Keberhasilan:** [ ] Markdown dirender tanpa HTML mentah. [ ] Metadata SEO per artikel (judul, deskripsi, gambar OG). [ ] Informasi donasi dan pelaporan tampil dari data backend, bukan ditulis tetap.
+
+### dev-frontend-04: Autentikasi & Kerangka Panel Admin
+
+- **Halaman:** `/masuk`, `/aktivasi`, `/lupa-password`, `/reset-password`, kerangka `/admin` (sidebar, bilah atas, navigasi per peran), `/admin/akun` (profil, ubah password, sesi aktif).
+- **API:** `POST /api/auth/login`, `/auth/aktivasi`, `/auth/lupa-password`, `/auth/reset-password`, `GET /api/auth/me`, `POST /api/auth/logout`, `/auth/perpanjang`, `PUT /api/auth/ubah-password`, `/auth/profil`, `GET /api/auth/sesi`, `POST /api/auth/keluar-semua-lain`.
+- **Keputusan yang harus diambil di milestone ini:** tempat menyimpan token (disarankan *cookie httpOnly* lewat rute server Next.js agar kebal pencurian lewat XSS, dibanding `localStorage`), serta perpanjangan token otomatis sebelum 12 jam.
+- **Rujukan prototipe:** `components/admin-layout.js`, `src/admin/index.html`.
+- **Kriteria Keberhasilan:**
+  - [ ] Rute `/admin/*` mengalihkan ke login bila belum masuk; 401 mengeluarkan pengguna dengan pesan jelas.
+  - [ ] Menu hanya menampilkan fitur sesuai peran (admin, superadmin, adopter).
+  - [ ] Pembatasan laju login (429) ditampilkan dengan sisa waktu tunggu.
+
+### dev-frontend-05: Dashboard Admin & Notifikasi
+
+- **Halaman:** `/admin` (enam metrik utama, peringatan operasional termasuk jatuh tempo kesehatan, antrean adopsi terbaru), `/admin/notifikasi` (histori, kirim email, tandai WhatsApp manual, picu pengingat).
+- **API:** `GET /api/admin/dashboard/stats`, `/dashboard/antrean-terbaru`, `GET /api/admin/notifikasi`, `POST /notifikasi/kirim`, `/notifikasi/pengingat`, `PUT /notifikasi/{id}/status`.
+- **Rujukan prototipe:** `src/admin/dashboard.html`.
+- **Kriteria Keberhasilan:** [ ] Kartu dan grafik memakai data nyata. [ ] Peringatan dapat diklik menuju daftar yang relevan. [ ] Tautan WhatsApp manual (`wa.me`) terbentuk benar dari data notifikasi.
+
+### dev-frontend-06: Manajemen Data Kucing
+
+- **Halaman:** `/admin/kucing` (daftar + filter), `/admin/kucing/baru`, `/admin/kucing/[id]` (ubah data, galeri foto: unggah, jadikan utama, hapus; riwayat status; penandaan Almarhum/Hilang/Terdata; penandaan massal).
+- **API:** `GET/POST/PUT/DELETE /api/admin/kucing`, `POST /admin/kucing/{id}/foto`, `PUT .../foto/{foto}/utama`, `DELETE .../foto/{foto}`, `POST /admin/kucing/{id}/tandai-status`, `/kucing/tandai-massal`, `GET /admin/kucing/{id}/riwayat-status`.
+- **Rujukan prototipe:** `src/admin/cats.html`.
+- **Kriteria Keberhasilan:** [ ] Unggah foto dengan pratinjau dan batas ukuran. [ ] Penandaan status meminta tanggal dan alasan, mengikuti aturan transisi backend. [ ] Penandaan massal menampilkan hasil per kucing (`diubah`/`dilewati` beserta alasannya).
+
+### dev-frontend-07: Antrean Adopsi Admin
+
+- **Halaman:** `/admin/adopsi` (antrean + filter status + pencarian), `/admin/adopsi/[id]` (data pemohon, lampiran, screening, ubah status, catatan internal dan kunjungan rumah, serah terima, kirim ulang aktivasi, BAST yang dapat dicetak).
+- **API:** `GET /api/admin/adopsi`, `GET/PUT .../adopsi/{id}`, `.../lampiran/{id}`, `PUT .../status`, `POST .../screening`, `GET/POST/DELETE .../catatan`, `POST .../serah-terima`, `POST .../kirim-ulang-aktivasi`, `GET /admin/serah-terima/{id}`, `.../bast`, `.../berkas/{jenis}`.
+- **Rujukan prototipe:** `src/admin/adoptions.html`.
+- **Kriteria Keberhasilan:** [ ] Tombol perubahan status hanya menampilkan transisi yang sah. [ ] Lampiran (KTP) diunduh lewat permintaan berotorisasi, bukan tautan publik. [ ] BAST tercetak rapi (CSS cetak). [ ] Pengajuan yang datanya sudah dihapus ditandai jelas dan tidak dapat diberi catatan.
+
+### dev-frontend-08: Feeding & Kesehatan Operasional
+
+- **Halaman:** `/admin/feeding` (papan harian per lokasi, rekap mingguan/bulanan per lokasi dan per petugas), `/admin/kesehatan` (daftar jatuh tempo vaksin/obat, catat tindakan).
+- **API:** `GET/POST/PUT/DELETE /api/admin/feeding`, `/feeding/batch`, `/feeding/rekap`, `GET /admin/kesehatan/jatuh-tempo`, `/kucing/{id}/kesehatan`, `POST /kesehatan/batch`.
+- **Rujukan prototipe:** `src/admin/feeding.html`, `health.html`.
+- **Kriteria Keberhasilan:** [ ] Mencatat feeding semua titik dalam satu layar dengan sedikit ketukan (dioptimalkan untuk ponsel). [ ] Tindakan jatuh tempo diurut dari yang paling terlambat dan berwarna menurut status.
+
+### dev-frontend-09: Pemantauan Pasca-Adopsi & Laporan Adopter
+
+- **Halaman:** `/admin/pemantauan` (kucing yang diadopsi, riwayat kondisi), `/admin/laporan-adopter` (kotak masuk: catat atau tolak).
+- **API:** `GET/POST/PUT/DELETE /api/admin/pasca-adopsi`, `GET .../{idSerahTerima}/riwayat`, `GET /admin/laporan-adopter`, `POST .../{id}/catat`, `.../tolak`.
+- **Rujukan prototipe:** `src/admin/monitoring.html`.
+- **Kriteria Keberhasilan:** [ ] Admin yang mencatat kondisi (BR-13), bukan adopter. [ ] Laporan masuk dapat dicatat atau ditolak dengan alasan.
+
+### dev-frontend-10: CMS Artikel Admin
+
+- **Halaman:** `/admin/artikel` (daftar + status), editor (judul, isi Markdown dengan pratinjau, kategori, thumbnail, terbitkan/arsipkan).
+- **API:** `GET/POST/PUT/DELETE /api/admin/artikel`, `POST/DELETE .../artikel/{id}/thumbnail`.
+- **Rujukan prototipe:** `src/admin/cms.html`.
+- **Kriteria Keberhasilan:** [ ] Pratinjau Markdown sama dengan tampilan publik. [ ] Thumbnail dengan pratinjau dan batas ukuran.
+
+### dev-frontend-11: Laporan, Ekspor & Impor
+
+- **Halaman:** `/admin/laporan` (pilih bulan, ringkasan, grafik tren 2 s/d 24 bulan, tombol cetak), unduh CSV (kucing, feeding, kesehatan, adopsi), impor feeding dari CSV (simulasi dulu, lalu impor, hasil per baris).
+- **API:** `GET /api/admin/laporan/bulanan`, `/laporan/tren`, `/ekspor/{jenis}`, `POST /admin/impor/feeding`.
+- **Kriteria Keberhasilan:** [ ] Laporan dapat dicetak untuk pihak kampus. [ ] Impor menampilkan tabel hasil dengan nomor baris dan alasan penolakan; tombol impor sungguhan baru aktif setelah simulasi. [ ] Ekspor adopsi diberi peringatan memuat data pribadi.
+
+### dev-frontend-12: Super Admin
+
+- **Halaman:** `/superadmin/akun` (undang pengurus, nonaktifkan, atur ulang kredensial), `/superadmin/audit` (log aktivitas dengan filter).
+- **API:** `GET/POST /api/superadmin/users`, `GET/PUT .../users/{id}`, `PUT .../users/{id}/status`, `POST .../users/{id}/reset-password`, `GET .../hak-akses`, `GET .../audit-logs` (+ `/audit-logs/opsi` untuk isi filter).
+- **Rujukan prototipe:** `src/admin/superadmin.html`, `audit.html`.
+- **Kriteria Keberhasilan:** [ ] Hanya terlihat dan terbuka untuk peran superadmin. [ ] Audit log dapat difilter dan dipaginasi; tautan aktivasi tidak tertampil kepada admin biasa.
+
+### dev-frontend-13: Portal Adopter
+
+- **Halaman:** `/adopter` (kucing saya, riwayat laporan), formulir kirim laporan kondisi.
+- **API:** `GET /api/adopter/kucing-saya`, `POST /adopter/kucing-saya/{serahTerima}/laporan`.
+- **Kriteria Keberhasilan:** [ ] Adopter hanya melihat kucingnya sendiri. [ ] Status laporan (menunggu, dicatat, ditolak + alasan) terlihat jelas.
+
+### dev-frontend-14: PWA Offline untuk Petugas Lapangan
+
+- **Tujuan:** petugas tetap bisa mencatat feeding dan kesehatan di area tanpa sinyal.
+- **Isi:** manifes dan ikon (pasang ke layar utama), service worker (cache cangkang aplikasi + data publik dengan ETag), penyimpanan lokal (IndexedDB) untuk data kucing/lokasi/feeding terakhir, antrean tulis dengan `client_uuid` (aman dikirim ulang), tarik perubahan lewat `sync/pull` dengan kursor, indikator daring/luring dan jumlah antrean, penanganan konflik dan token yang diputar ulang.
+- **API:** `GET /api/admin/sync/pull`, `POST /admin/feeding/batch`, `POST /admin/kesehatan/batch`, `POST /auth/perpanjang`.
+- **Kriteria Keberhasilan:** [ ] Aplikasi terbuka dan catatan dapat dibuat dalam mode pesawat. [ ] Antrean terkirim otomatis saat sinyal kembali, tanpa data ganda meski dikirim berkali-kali. [ ] Pengguna selalu tahu mana data yang belum tersinkron.
+
+### dev-frontend-15: Penyempurnaan & Rilis
+
+- **Isi:** audit aksesibilitas (kontras, fokus papan ketik, label), SEO dan metadata, halaman 404/500 yang ramah, performa (gambar, pemuatan malas, ukuran bundel), uji alur utama (katalog → ajukan → lacak; login → proses adopsi), konfigurasi produksi (`BACKEND_URL`, domain, CORS backend dibatasi ke domain frontend), dan deploy.
+- **Kriteria Keberhasilan:** [ ] Skor Lighthouse mobile ≥ 90 untuk halaman publik utama. [ ] Seluruh alur utama lolos uji manual di ponsel nyata. [ ] Dokumentasi menjalankan dan men-deploy diperbarui di README.
+
+---
+
+## 📌 Catatan
+
+- Perubahan kontrak API dicatat di [ROADMAP-BACKEND.md](ROADMAP-BACKEND.md) dan koleksi Postman; bila frontend membutuhkan field tambahan, tambahkan di backend lebih dulu (aditif, dengan tes), baru dipakai di frontend.
+- Hal backend yang masih tertunda dan berkaitan dengan frontend: pembatasan CORS ke `FRONTEND_URL` (tidak dibutuhkan selama proksi `/api` dipakai), dan dokumen backend `.docx` untuk modul 03–20.
