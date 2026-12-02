@@ -22,6 +22,8 @@ class KucingResource extends JsonResource
             'nama_kucing'   => $this->nama_kucing,
             'jenis_kelamin' => $this->jenis_kelamin,
             'kelompok_usia' => $this->kelompok_usia,
+            'warna_bulu'    => $this->warna_bulu,
+            'perkiraan_usia_bulan' => $this->perkiraanUsiaBulan(),
             'status_steril' => $this->status_steril,
             'status_kucing' => $this->status_kucing,
             'status_label'  => $this->statusLabel(),

@@ -40,7 +40,7 @@ class KucingApiTest extends TestCase
 
         $item = $this->getJson('/api/kucing')->assertOk()->json('data.0');
         $this->assertEqualsCanonicalizing(
-            ['id_kucing', 'kode_kucing', 'nama_kucing', 'jenis_kelamin', 'kelompok_usia', 'status_steril',
+            ['id_kucing', 'kode_kucing', 'nama_kucing', 'jenis_kelamin', 'kelompok_usia', 'warna_bulu', 'perkiraan_usia_bulan', 'status_steril',
              'status_kucing', 'status_label', 'deskripsi', 'lokasi', 'foto_utama'],
             array_keys($item)
         );

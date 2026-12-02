@@ -24,7 +24,7 @@ abstract class KucingRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $rapi = [];
-        foreach (['nama_kucing', 'deskripsi'] as $kolom) {
+        foreach (['nama_kucing', 'deskripsi', 'warna_bulu'] as $kolom) {
             if (is_string($this->input($kolom))) {
                 $rapi[$kolom] = trim(preg_replace('/[ \t]+/', ' ', $this->input($kolom)));
             }
@@ -85,6 +85,8 @@ abstract class KucingRequest extends FormRequest
             'nama_kucing'      => 'nama kucing',
             'jenis_kelamin'    => 'jenis kelamin',
             'kelompok_usia'    => 'kelompok usia',
+            'warna_bulu'       => 'warna bulu',
+            'perkiraan_tanggal_lahir' => 'perkiraan tanggal lahir',
             'status_steril'    => 'status steril',
             'status_kucing'    => 'status kucing',
             'konfirmasi_sehat' => 'konfirmasi sehat',
@@ -101,6 +103,9 @@ abstract class KucingRequest extends FormRequest
             'boolean'                 => ':Attribute harus bernilai true atau false.',
             'max'                     => ':Attribute maksimal :max karakter.',
             'in'                      => 'Nilai :attribute tidak valid.',
+            'perkiraan_tanggal_lahir.date_format'      => 'Perkiraan tanggal lahir harus berformat YYYY-MM-DD.',
+            'perkiraan_tanggal_lahir.before_or_equal'  => 'Perkiraan tanggal lahir tidak boleh di masa depan.',
+            'perkiraan_tanggal_lahir.after_or_equal'   => 'Perkiraan tanggal lahir tidak masuk akal (lebih dari 30 tahun lalu).',
             'id_lokasi.exists'        => 'Lokasi tidak ditemukan.',
             'kode_kucing.regex'       => 'Kode kucing hanya boleh berisi huruf, angka, dan tanda hubung.',
             'kode_kucing.unique'      => 'Kode kucing sudah dipakai kucing lain.',

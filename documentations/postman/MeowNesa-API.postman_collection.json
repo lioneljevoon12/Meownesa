@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "MeowNesa API (dev-backend-01 s/d 17)",
+    "name": "MeowNesa API (dev-backend-01 s/d 18)",
     "description": "Koleksi uji API MeowNesa.\n\n1. Isi variabel koleksi `password` (password akun seed di database/seeders/UserSeeder.php).\n2. Pastikan `php artisan serve` berjalan.\n3. Jalankan folder \"0. Login\" lebih dulu, lalu folder lain berurutan (atau Run collection).\n\nToken dan id disimpan otomatis oleh skrip test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -197,6 +197,14 @@
     },
     {
       "key": "id_catatan_uji",
+      "value": ""
+    },
+    {
+      "key": "tanggal_depan",
+      "value": ""
+    },
+    {
+      "key": "id_kesehatan_jt",
       "value": ""
     }
   ],
@@ -10060,7 +10068,522 @@
       ]
     },
     {
-      "name": "21. Bersih-bersih",
+      "name": "21. Data Operasional: Petugas, Jatuh Tempo, Profil, Status (lanjutan folder 1-4)",
+      "item": [
+        {
+          "name": "Rekap feeding memuat kinerja per petugas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ada per_petugas\", function () { pm.expect(j.data.per_petugas).to.be.an(\"array\"); j.data.per_petugas.forEach(x => pm.expect(x).to.include.keys(\"id_user\", \"nama\", \"tuntas\", \"belum\", \"total\", \"persen_tuntas\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/feeding/rekap?periode=bulanan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "feeding",
+                "rekap"
+              ],
+              "query": [
+                {
+                  "key": "periode",
+                  "value": "bulanan"
+                }
+              ]
+            },
+            "description": "Petugas diambil dari akun yang login saat mencatat (tidak bisa diisi dari input). Catatan lama sebelum modul 18 dikelompokkan \"Tidak diketahui (data lama)\". Daftar feeding juga bisa difilter ?id_user=."
+          }
+        },
+        {
+          "name": "Catat vaksin dengan jatuh tempo berikutnya",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"tanggal_depan\", new Date(Date.now() + 7 * 3600 * 1000 + 30 * 86400000).toISOString().slice(0, 10));",
+                  "pm.collectionVariables.set(\"tanggal_hari_ini\", new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "const j = pm.response.json();",
+                  "if (j && j.data && j.data.id_kesehatan !== undefined) { pm.collectionVariables.set(\"id_kesehatan_jt\", j.data.id_kesehatan); }",
+                  "pm.test(\"Jatuh tempo tersimpan\", function () { pm.expect(j.data.jatuh_tempo_berikutnya).to.eql(pm.collectionVariables.get(\"tanggal_depan\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}/kesehatan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}",
+                "kesehatan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_tindakan\": \"Vaksinasi\",\n  \"tanggal\": \"{{tanggal_hari_ini}}\",\n  \"jatuh_tempo_berikutnya\": \"{{tanggal_depan}}\",\n  \"catatan\": \"Tricat dosis 1 (uji Postman).\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Hanya untuk tindakan berulang (Vaksinasi, Obat Cacing, Obat Kutu, Pemberian Vitamin); harus setelah tanggal tindakan dan maksimal 3 tahun ke depan."
+          }
+        },
+        {
+          "name": "Jatuh tempo pada pemeriksaan ditolak (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}/kesehatan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}",
+                "kesehatan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jenis_tindakan\": \"Pemeriksaan\",\n  \"tanggal\": \"{{tanggal_hari_ini}}\",\n  \"jatuh_tempo_berikutnya\": \"{{tanggal_depan}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Daftar tindakan yang akan/sudah jatuh tempo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ada ringkasan dan vaksin uji ikut tercantum\", function () { pm.expect(j.meta).to.have.keys(\"total\", \"jumlah_terlambat\", \"jumlah_segera\"); pm.expect(j.data.map(x => x.id_kesehatan)).to.include(Number(pm.collectionVariables.get(\"id_kesehatan_jt\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kesehatan/jatuh-tempo?dalam_hari=45",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kesehatan",
+                "jatuh-tempo"
+              ],
+              "query": [
+                {
+                  "key": "dalam_hari",
+                  "value": "45"
+                }
+              ]
+            },
+            "description": "Hanya tindakan terbaru per kucing+jenis, hanya kucing yang masih di kampus. Urut: paling terlambat dulu. dalam_hari=0 untuk yang sudah lewat saja. Dashboard memuat peringatannya."
+          }
+        },
+        {
+          "name": "Hapus catatan vaksin uji",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kesehatan/{{id_kesehatan_jt}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kesehatan",
+                "{{id_kesehatan_jt}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Isi warna bulu dan perkiraan tanggal lahir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Usia perkiraan dihitung\", function () { pm.expect(j.data.perkiraan_usia_bulan).to.be.a(\"number\"); pm.expect(j.data.warna_bulu).to.eql(\"Belang tiga\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"warna_bulu\": \"Belang tiga\",\n  \"perkiraan_tanggal_lahir\": \"2025-06-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Usia hanya perkiraan. Publik hanya melihat perkiraan_usia_bulan dan warna_bulu (tanggal tepatnya khusus admin)."
+          }
+        },
+        {
+          "name": "Perkiraan tanggal lahir di masa depan (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"perkiraan_tanggal_lahir\": \"2099-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tandai kucing Hilang (butuh status Terdata/Tersedia)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 422\", function () { pm.expect([200, 422]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}/tandai-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}",
+                "tandai-status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Hilang\",\n  \"tanggal\": \"{{tanggal_hari_ini}}\",\n  \"alasan\": \"Uji Postman: tidak terlihat.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Almarhum / Hilang / Terdata (ditemukan kembali atau koreksi). Bertanggal (kejadian, bawaan hari ini) dan beralasan, tercatat di riwayat status. Kucing dalam alur adopsi tidak bisa ditandai; 422 wajar bila status kucing uji tidak memenuhi."
+          }
+        },
+        {
+          "name": "Kembalikan ke Terdata (ditemukan kembali)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 422\", function () { pm.expect([200, 422]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}/tandai-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}",
+                "tandai-status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Terdata\",\n  \"alasan\": \"Uji Postman: ditemukan kembali.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Riwayat status kucing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Daftar riwayat\", function () { pm.expect(j.data).to.be.an(\"array\"); j.data.forEach(r => pm.expect(r).to.include.keys(\"status_lama\", \"status_baru\", \"tanggal\", \"alasan\", \"oleh\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/{{id_kucing}}/riwayat-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "{{id_kucing}}",
+                "riwayat-status"
+              ]
+            },
+            "description": "Mencakup SEMUA perubahan status (edit data, alur adopsi, penandaan). oleh = akun yang memicu; null bila dipicu sistem/pelamar."
+          }
+        },
+        {
+          "name": "Penandaan massal: daftar kosong (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/kucing/tandai-massal",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "kucing",
+                "tandai-massal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [],\n  \"status\": \"Almarhum\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Untuk membersihkan data presensi lama: hingga 100 kucing sekaligus, hanya Almarhum/Hilang. Tiap kucing diproses mandiri (diubah | dilewati + alasan). Contoh body: {\"ids\": [12, 13], \"status\": \"Almarhum\", \"tanggal\": \"2026-09-01\", \"alasan\": \"Hasil pembersihan data\"}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. Bersih-bersih",
       "item": [
         {
           "name": "Hapus kucing uji",

@@ -24,7 +24,10 @@ class DashboardService
 
     private const URUTAN_LEVEL = ['penting' => 0, 'peringatan' => 1, 'info' => 2];
 
-    public function __construct(private readonly PemantauanPascaAdopsiService $pemantauan)
+    public function __construct(
+        private readonly PemantauanPascaAdopsiService $pemantauan,
+        private readonly KesehatanJatuhTempoService $kesehatan,
+    )
     {
     }
 
@@ -179,6 +182,7 @@ class DashboardService
         $serahTerimaTertunda = PengajuanAdopsi::where('status_pengajuan', 'DISETUJUI')
             ->where('updated_at', '<=', $sekarang->copy()->subDays(self::BATAS_HARI_SERAH_TERIMA)->setTimezone($zonaApp))->count();
         $emailGagal = Notifikasi::untukAdmin()->where('kanal', Notifikasi::KANAL_EMAIL)->where('status_pengiriman', Notifikasi::STATUS_GAGAL)->count();
+        $kesehatanTerlambat = $this->kesehatan->jumlahTerlambat($sekarang);
         $laporanMenunggu = \App\Models\LaporanAdopter::where('status_laporan', \App\Models\LaporanAdopter::MENUNGGU)->count();
         $waMenunggu = Notifikasi::untukAdmin()->where('kanal', Notifikasi::KANAL_WHATSAPP)->where('status_pengiriman', Notifikasi::STATUS_PENDING)->count();
 
@@ -186,6 +190,7 @@ class DashboardService
             ['email_gagal', 'penting', "{$emailGagal} email notifikasi gagal terkirim.", $emailGagal, 'admin/notifikasi?kanal=Email&status=GAGAL'],
             ['pengajuan_menunggu_lama', 'peringatan', "{$menungguLama} pengajuan menunggu pemeriksaan lebih dari ".self::BATAS_HARI_MENUNGGU.' hari.', $menungguLama, 'admin/adopsi?status=MENUNGGU&sort=terlama'],
             ['pengingat_terlambat', 'peringatan', "{$terlambat} adopter terlambat memberi kabar kondisi kucing.", $terlambat, 'admin/pasca-adopsi?status=terlambat'],
+            ['kesehatan_jatuh_tempo', 'peringatan', "{$kesehatanTerlambat} tindakan kesehatan (vaksin/obat) sudah lewat jatuh tempo.", $kesehatanTerlambat, 'admin/kesehatan/jatuh-tempo?dalam_hari=0'],
             ['feeding_belum_diberi', 'peringatan', "{$feedingBelum} kucing belum diberi makan hari ini.", $feedingBelum, 'admin/feeding?status=Belum&tanggal='.$sekarang->toDateString()],
             ['serah_terima_tertunda', 'info', "{$serahTerimaTertunda} adopsi disetujui lebih dari ".self::BATAS_HARI_SERAH_TERIMA.' hari tetapi belum diserahterimakan.', $serahTerimaTertunda, 'admin/adopsi?status=DISETUJUI'],
             ['laporan_adopter_menunggu', 'info', "{$laporanMenunggu} laporan kondisi dari adopter menunggu dicatat.", $laporanMenunggu, 'admin/laporan-adopter?status=MENUNGGU'],

@@ -46,10 +46,62 @@ class Kucing extends Model
         'nama_kucing',
         'jenis_kelamin',
         'kelompok_usia',
+        'warna_bulu',
+        'perkiraan_tanggal_lahir',
         'status_steril',
         'status_kucing',
         'deskripsi',
     ];
+
+    protected $casts = [
+        'perkiraan_tanggal_lahir' => 'date:Y-m-d',
+    ];
+
+    /**
+     * Konteks perubahan status yang akan dicatat observer: ['tanggal' => 'Y-m-d', 'alasan' => ?string].
+     * Diisi endpoint penandaan status sebelum menyimpan; perubahan otomatis (alur adopsi) tidak mengisinya.
+     *
+     * @var array{tanggal?: string, alasan?: string|null}|null
+     */
+    public ?array $konteksStatus = null;
+
+    /** Setiap perubahan status_kucing (dari jalur mana pun) meninggalkan jejak di riwayat_status_kucing. */
+    protected static function booted(): void
+    {
+        static::updated(function (Kucing $k) {
+            if (! $k->wasChanged('status_kucing')) {
+                return;
+            }
+
+            RiwayatStatusKucing::create([
+                'id_kucing'   => $k->id_kucing,
+                'status_lama' => $k->getOriginal('status_kucing'),
+                'status_baru' => $k->status_kucing,
+                'tanggal'     => $k->konteksStatus['tanggal'] ?? now(PemberianMakan::ZONA_WAKTU)->toDateString(),
+                'alasan'      => $k->konteksStatus['alasan'] ?? null,
+                'id_user'     => auth()->id(),
+            ]);
+            $k->konteksStatus = null;
+        });
+    }
+
+    /** Usia perkiraan dalam bulan (null bila tanggal lahir belum diisi). Perkiraan, bukan angka pasti. */
+    public function perkiraanUsiaBulan(): ?int
+    {
+        if (! $this->perkiraan_tanggal_lahir) {
+            return null;
+        }
+
+        // Tanggal dibaca sebagai tanggal WIB (cast date berupa tengah malam UTC; membandingkannya langsung meleset sehari).
+        $lahir = \Carbon\Carbon::createFromFormat('Y-m-d', $this->perkiraan_tanggal_lahir->format('Y-m-d'), PemberianMakan::ZONA_WAKTU)->startOfDay();
+
+        return max(0, (int) $lahir->diffInMonths(now(PemberianMakan::ZONA_WAKTU)->startOfDay()));
+    }
+
+    public function riwayatStatus(): HasMany
+    {
+        return $this->hasMany(RiwayatStatusKucing::class, 'id_kucing', 'id_kucing');
+    }
 
     public function statusLabel(): string
     {

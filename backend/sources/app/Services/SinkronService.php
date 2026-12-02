@@ -62,7 +62,7 @@ class SinkronService
         $lokasi = $this->ambil(Lokasi::query()->with('kampus'), $sejak, 'id_lokasi', $terpotong);
         $kesehatan = $this->ambil(RiwayatKesehatan::query(), $sejak, 'id_kesehatan', $terpotong);
 
-        $feedingKueri = PemberianMakan::query()->with(['lokasi.kampus', 'kucing']);
+        $feedingKueri = PemberianMakan::query()->with(['lokasi.kampus', 'kucing', 'pencatat:id_user,nama']);
         if ($penuh) {
             $feedingKueri->where('tanggal', '>=', $sekarang->copy()->setTimezone(PemberianMakan::ZONA_WAKTU)->subDays($hariFeeding)->toDateString());
         }

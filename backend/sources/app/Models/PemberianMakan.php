@@ -24,6 +24,7 @@ class PemberianMakan extends Model
         'client_uuid',
         'id_kucing',
         'id_lokasi',
+        'id_user',
         'tanggal',
         'status_pemberian',
         'catatan',
@@ -38,6 +39,12 @@ class PemberianMakan extends Model
     public function kucing(): BelongsTo
     {
         return $this->belongsTo(Kucing::class, 'id_kucing', 'id_kucing');
+    }
+
+    /** Petugas yang pertama kali mencatat (tidak berubah saat catatan diedit). */
+    public function pencatat(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'id_user', 'id_user');
     }
 
     public function lokasi(): BelongsTo

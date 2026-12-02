@@ -27,6 +27,7 @@
 | **dev-backend-15** | Modul Dukungan Offline untuk PWA (Sinkronisasi Delta, Tulis Idempoten, Rotasi Token, Cache Data Publik) | Tujuan proyek: mobilitas petugas lapangan (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-16** | Modul Akun Mandiri (Ubah Password, Lupa/Reset Password, Profil, & Manajemen Sesi Login) | Kebutuhan produksi (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-17** | Modul Portal Adopter, Laporan Kondisi, Tarik Pengajuan, Catatan Internal, & Lembar BAST | MEOW-BR-13 (diperluas; di luar proposal) | ✅ **SELESAI** |
+| **dev-backend-18** | Modul Data Operasional (Petugas Feeding, Jatuh Tempo Kesehatan, Profil Kucing, Penandaan Status & Riwayatnya) | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
 
 ---
 
@@ -617,6 +618,36 @@
   - **Catatan internal:** jenis `Catatan` atau `Kunjungan Rumah` (hanya jenis ini boleh bertanggal kunjungan; maks 1 tahun ke depan). Hanya penulisnya yang boleh menghapus. Tidak pernah muncul di pelacakan publik maupun portal adopter. Penjadwalan kunjungan berupa catatan bertanggal, belum ada alur persetujuan tersendiri.
   - **BAST:** HTML siap cetak (Ctrl+P, Simpan sebagai PDF) tanpa dependensi pembuat PDF; semua data di-escape; tidak pernah di-cache (`no-store`, `noindex`); tiap pembukaan tercatat `CETAK_BAST` di audit log. **Butir kesediaan adalah templat** yang perlu disesuaikan dengan ketentuan resmi Jaga Satwa sebelum dipakai.
   - **Belum ada (sengaja):** foto pada laporan adopter, notifikasi ke adopter saat laporannya ditinjau, dan penjadwalan kunjungan dengan persetujuan.
+
+---
+
+### dev-backend-18: Modul Data Operasional (Petugas Feeding, Jatuh Tempo Kesehatan, Profil Kucing, Penandaan Status & Riwayatnya)
+
+- **Deskripsi & Tujuan:**
+  Melengkapi data yang selama ini belum tercatat: siapa yang memberi makan, kapan vaksin/obat berikutnya, ciri kucing, dan terutama penandaan kucing yang sudah tiada (banyak kucing di data presensi lama ternyata almarhum). *Di luar proposal.*
+- **Fitur & Endpoint API / Controller:**
+  - **Petugas feeding:** `dicatat_oleh` pada tiap catatan, filter `?id_user=`, dan `per_petugas` pada `GET /api/admin/feeding/rekap`.
+  - **Jatuh tempo kesehatan:** field `jatuh_tempo_berikutnya` pada catatan kesehatan + `GET /api/admin/kesehatan/jatuh-tempo?dalam_hari=14` + peringatan dashboard `kesehatan_jatuh_tempo`.
+  - **Profil kucing:** `warna_bulu` dan `perkiraan_tanggal_lahir` (publik melihat `perkiraan_usia_bulan`).
+  - **Status kucing:** `POST /api/admin/kucing/{id}/tandai-status`, `POST /api/admin/kucing/tandai-massal`, `GET /api/admin/kucing/{id}/riwayat-status`.
+- **Kriteria Keberhasilan (Acceptance Criteria):**
+  - [x] Setiap catatan feeding menyebut petugasnya dan kinerjanya dapat direkap per orang.
+  - [x] Admin tahu kucing mana yang sudah/akan jatuh tempo vaksin atau obatnya.
+  - [x] Kucing yang sudah tiada dapat ditandai (satu per satu atau massal) lengkap dengan tanggal dan alasan, dan jejaknya tersimpan.
+- **Target File / Komponen:**
+  - `app/Services/StatusKucingService.php`, `KesehatanJatuhTempoService.php`; `app/Http/Controllers/StatusKucingController.php`
+  - `app/Models/RiwayatStatusKucing.php`; observer di `Kucing::booted()`
+  - Migrasi `2026_12_02_000001_add_operational_data_columns.php`
+  - `tests/Feature/DataOperasionalApiTest.php` (20 tes)
+- **Catatan implementasi:**
+  - **Petugas feeding** diambil dari akun yang login (input `id_user` diabaikan: tidak bisa mengaku orang lain), tidak berubah saat catatan diedit atau dikirim ulang (replay `client_uuid` oleh orang lain tetap mengembalikan pencatat asli). Catatan lama tanpa pencatat dikelompokkan "Tidak diketahui (data lama)" di rekap. Ikut dalam payload sinkronisasi offline.
+  - **Jatuh tempo** hanya untuk tindakan berulang (`Vaksinasi`, `Obat Cacing`, `Obat Kutu`, `Pemberian Vitamin`), harus setelah tanggal tindakan dan maksimal 3 tahun ke depan (aturan sama untuk pencatatan tunggal, ubah, dan batch). Daftar jatuh tempo hanya menghitung tindakan TERBARU per kucing+jenis (sudah diulang = jadwal lama tidak relevan) dan hanya kucing yang masih di kampus. Status: `terlambat`, `hari_ini`, `segera`.
+  - **Usia hanya perkiraan:** `perkiraan_tanggal_lahir` (maks 30 tahun ke belakang, tidak boleh di masa depan) menghasilkan `perkiraan_usia_bulan`; tanggal tepatnya hanya terlihat admin. `kelompok_usia` tetap diisi manual.
+  - **Riwayat status otomatis dari model:** setiap perubahan `status_kucing`, dari jalur mana pun (edit data, alur adopsi, serah terima, pelamar menarik pengajuan, penandaan), meninggalkan baris di `riwayat_status_kucing` (status lama/baru, tanggal kejadian, alasan, akun pemicu; `oleh` null bila dipicu sistem atau pelamar).
+  - **Penandaan status:** target `Almarhum`, `Hilang`, `Terdata`. Transisi: Terdata/Tersedia ke Hilang/Almarhum, Hilang ke Almarhum atau Terdata (ditemukan kembali), Almarhum ke Terdata hanya sebagai KOREKSI dengan alasan wajib, Tersedia ke Terdata. Kucing `Proses Screening`/`Diadopsi` hanya berubah lewat alur adopsi, dan kucing `Tersedia` yang masih punya pengajuan berjalan harus diselesaikan dulu. Tanggal = kapan kejadiannya (bawaan hari ini WIB, tidak boleh di masa depan). Kucing Almarhum/Hilang otomatis keluar dari katalog publik dan tidak lagi diberi makan.
+  - **Penandaan massal** (maks 100 kucing, hanya Almarhum/Hilang) memproses tiap kucing mandiri dan melaporkan `diubah` | `dilewati` beserta alasannya; dicatat sekali di audit log (tidak dicatat bila tidak ada yang berubah).
+  - **Perbaikan zona waktu:** tanggal bertipe `date` tersimpan sebagai tengah malam UTC, sehingga membandingkannya langsung dengan "hari ini WIB" meleset (jatuh tempo hari ini tidak terhitung; usia 6 bulan terbaca 5). Perbandingan kini memakai tanggal teks `Y-m-d` WIB.
+  - **Kontrak API bertambah:** payload publik kucing memuat `warna_bulu` dan `perkiraan_usia_bulan`; catatan kesehatan admin memuat `jatuh_tempo_berikutnya`.
 
 ---
 

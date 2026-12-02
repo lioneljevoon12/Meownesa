@@ -47,6 +47,15 @@ class KesehatanService
             $galat['catatan'] = 'Catatan wajib diisi untuk jenis tindakan "Lainnya".';
         }
 
+        $jatuhTempo = $data['jatuh_tempo_berikutnya'] ?? null;
+        if ($jatuhTempo) {
+            if (! in_array($data['jenis_tindakan'] ?? null, RiwayatKesehatan::JENIS_BERULANG, true)) {
+                $galat['jatuh_tempo_berikutnya'] = 'Jatuh tempo berikutnya hanya untuk tindakan berulang: '.implode(', ', RiwayatKesehatan::JENIS_BERULANG).'.';
+            } elseif (isset($data['tanggal']) && $jatuhTempo <= $data['tanggal']) {
+                $galat['jatuh_tempo_berikutnya'] = 'Jatuh tempo berikutnya harus setelah tanggal tindakan.';
+            }
+        }
+
         return $galat;
     }
 

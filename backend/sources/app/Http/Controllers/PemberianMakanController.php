@@ -10,6 +10,7 @@ use App\Http\Requests\UpdatePemberianMakanRequest;
 use App\Http\Resources\PemberianMakanResource;
 use App\Models\Lokasi;
 use App\Models\PemberianMakan;
+use App\Models\User;
 use App\Services\FeedingService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -34,7 +35,7 @@ class PemberianMakanController extends Controller
     {
         $f = $request->validated();
 
-        $halaman = $this->terapkanFilter(PemberianMakan::query()->with(['lokasi.kampus', 'kucing']), $f)
+        $halaman = $this->terapkanFilter(PemberianMakan::query()->with(['lokasi.kampus', 'kucing', 'pencatat:id_user,nama']), $f)
             ->orderByDesc('tanggal')
             ->orderByDesc('id_pemberian')
             ->paginate($f['per_page'] ?? 20);
@@ -99,6 +100,22 @@ class PemberianMakanController extends Controller
             ] + $h + ['total' => array_sum($h), 'persen_tuntas' => $persen($h)];
         })->sortBy('nama_lokasi')->values();
 
+        // Akuntabilitas per petugas (catatan lama sebelum modul 18 tidak punya pencatat: dikelompokkan "tidak diketahui").
+        $petugas = $this->terapkanFilter(PemberianMakan::query(), Arr::except($f, ['tanggal']))
+            ->whereBetween('tanggal', [$dari->toDateString(), $sampai->toDateString()])
+            ->selectRaw('id_user, status_pemberian, COUNT(*) as jumlah')
+            ->groupBy('id_user', 'status_pemberian')
+            ->toBase()->get();
+        $namaPetugas = User::whereIn('id_user', $petugas->pluck('id_user')->filter()->unique())->pluck('nama', 'id_user');
+        $perPetugas = $petugas->groupBy(fn ($b) => $b->id_user ?? 0)->map(function ($grup, $id) use ($hitung, $persen, $namaPetugas) {
+            $h = $hitung($grup);
+
+            return [
+                'id_user' => $id ? (int) $id : null,
+                'nama'    => $id ? ($namaPetugas[$id] ?? null) : 'Tidak diketahui (data lama)',
+            ] + $h + ['total' => array_sum($h), 'persen_tuntas' => $persen($h)];
+        })->sortByDesc('total')->values();
+
         return response()->json([
             'success' => true,
             'data'    => [
@@ -107,6 +124,7 @@ class PemberianMakanController extends Controller
                 'sampai'     => $sampai->toDateString(),
                 'ringkasan'  => $total + ['total' => array_sum($total), 'persen_tuntas' => $persen($total)],
                 'per_lokasi' => $perLokasi,
+                'per_petugas' => $perPetugas,
                 'per_hari'   => $perHari,
             ],
         ]);
@@ -114,7 +132,8 @@ class PemberianMakanController extends Controller
 
     public function store(StorePemberianMakanRequest $request): JsonResponse
     {
-        [$catatan, $dibuat] = $this->feeding->simpan($request->validated());
+        // Petugas diambil dari akun yang login, bukan dari input (tidak bisa mengaku sebagai orang lain).
+        [$catatan, $dibuat] = $this->feeding->simpan($request->validated() + ['id_user' => $request->user()->id_user]);
 
         if (! $dibuat) {
             // Pengiriman ulang: tidak ada data baru, jadi jangan dicatat sebagai CREATE di audit log.
@@ -125,7 +144,7 @@ class PemberianMakanController extends Controller
         return response()->json([
             'success' => true,
             'message' => $dibuat ? 'Catatan pemberian makan berhasil ditambahkan.' : 'Catatan ini sudah tersimpan sebelumnya (pengiriman ulang diabaikan).',
-            'data'    => new PemberianMakanResource($catatan->load(['lokasi.kampus', 'kucing'])),
+            'data'    => new PemberianMakanResource($catatan->load(['lokasi.kampus', 'kucing', 'pencatat:id_user,nama'])),
         ], $dibuat ? 201 : 200);
     }
 
@@ -165,7 +184,7 @@ class PemberianMakanController extends Controller
 
             if (! $galat) {
                 try {
-                    [$catatan, $dibuat] = $this->feeding->simpan($data);
+                    [$catatan, $dibuat] = $this->feeding->simpan($data + ['id_user' => $request->user()->id_user]);
                     $item += ['status' => $dibuat ? 'dibuat' : 'sudah_ada', 'id_pemberian' => $catatan->id_pemberian];
                 } catch (ValidationException $e) {
                     $galat = $e->errors();
@@ -195,7 +214,7 @@ class PemberianMakanController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Catatan pemberian makan berhasil diperbarui.',
-            'data'    => new PemberianMakanResource($catatan->refresh()->load(['lokasi.kampus', 'kucing'])),
+            'data'    => new PemberianMakanResource($catatan->refresh()->load(['lokasi.kampus', 'kucing', 'pencatat:id_user,nama'])),
         ]);
     }
 
@@ -220,6 +239,7 @@ class PemberianMakanController extends Controller
             ->when($f['id_lokasi'] ?? null, fn (Builder $q, $v) => $q->where('id_lokasi', $v))
             ->when($f['id_kampus'] ?? null, fn (Builder $q, $v) => $q->whereHas('lokasi', fn ($l) => $l->where('id_kampus', $v)))
             ->when($f['id_kucing'] ?? null, fn (Builder $q, $v) => $q->where('id_kucing', $v))
+            ->when($f['id_user'] ?? null, fn (Builder $q, $v) => $q->where('id_user', $v))
             ->when($f['status'] ?? null, fn (Builder $q, $v) => $q->where('status_pemberian', $v));
     }
 }

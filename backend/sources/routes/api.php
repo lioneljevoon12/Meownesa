@@ -29,6 +29,7 @@ use App\Http\Controllers\RiwayatKesehatanController;
 use App\Http\Controllers\ScreeningAdopsiController;
 use App\Http\Controllers\SerahTerimaController;
 use App\Http\Controllers\SinkronController;
+use App\Http\Controllers\StatusKucingController;
 use App\Http\Controllers\SuperAdminController;
 use Illuminate\Support\Facades\Route;
 
@@ -141,6 +142,12 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::get('serah-terima/{id}', [SerahTerimaController::class, 'show'])->whereNumber('id');
     Route::get('serah-terima/{id}/berkas/{jenis}', [SerahTerimaController::class, 'berkas'])->whereNumber('id')->whereIn('jenis', ['dokumen_perjanjian', 'foto_serah_terima']);
     Route::post('serah-terima/{id}/berkas', [SerahTerimaController::class, 'uploadBerkas'])->whereNumber('id')->middleware('audit:serah_terima,UNGGAH_BERKAS');
+
+    // dev-backend-18: data operasional (jatuh tempo tindakan kesehatan, penandaan status kucing, riwayat status).
+    Route::get('kesehatan/jatuh-tempo', [RiwayatKesehatanAdminController::class, 'jatuhTempo']);
+    Route::post('kucing/tandai-massal', [StatusKucingController::class, 'massal'])->middleware('audit:kucing,TANDAI_MASSAL');
+    Route::post('kucing/{id}/tandai-status', [StatusKucingController::class, 'tandai'])->whereNumber('id')->middleware('audit:kucing,TANDAI_STATUS');
+    Route::get('kucing/{id}/riwayat-status', [StatusKucingController::class, 'riwayat'])->whereNumber('id');
 
     // dev-backend-17: kotak masuk laporan adopter (admin yang mencatat, BR-13), catatan internal pengajuan, dan lembar BAST.
     Route::get('laporan-adopter', [LaporanAdopterAdminController::class, 'index']);

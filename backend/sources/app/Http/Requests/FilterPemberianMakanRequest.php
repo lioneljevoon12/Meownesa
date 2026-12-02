@@ -24,6 +24,7 @@ class FilterPemberianMakanRequest extends FormRequest
             'id_kampus' => ['nullable', 'integer', Rule::exists('kampus', 'id_kampus')],
             'id_lokasi' => ['nullable', 'integer', Rule::exists('lokasi', 'id_lokasi')],
             'id_kucing' => ['nullable', 'integer', Rule::exists('kucing', 'id_kucing')],
+            'id_user'   => ['nullable', 'integer', Rule::exists('users', 'id_user')],
             'status'    => ['nullable', Rule::in(PemberianMakan::STATUS)],
             'per_page'  => ['nullable', 'integer', 'between:1,100'],
             'page'      => ['nullable', 'integer', 'min:1'],
@@ -41,6 +42,7 @@ class FilterPemberianMakanRequest extends FormRequest
             'sampai.after_or_equal' => 'Tanggal "sampai" tidak boleh sebelum "dari".',
             'id_kampus.exists'     => 'Kampus tidak ditemukan.',
             'id_lokasi.exists'     => 'Lokasi tidak ditemukan.',
+            'id_user.exists'       => 'Petugas tidak ditemukan.',
             'id_kucing.exists'     => 'Kucing tidak ditemukan.',
         ];
     }

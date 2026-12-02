@@ -29,6 +29,7 @@ class PemberianMakanResource extends JsonResource
                 'kode_kucing' => $this->kucing->kode_kucing,
                 'nama_kucing' => $this->kucing->nama_kucing,
             ] : null),
+            'dicatat_oleh'     => $this->whenLoaded('pencatat', fn () => $this->pencatat ? ['id_user' => $this->pencatat->id_user, 'nama' => $this->pencatat->nama] : null),
             'created_at'       => $this->created_at?->toIso8601String(),
             'updated_at'       => $this->updated_at?->toIso8601String(),
         ];

@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateRiwayatKesehatanRequest;
 use App\Http\Resources\RiwayatKesehatanAdminResource;
 use App\Models\Kucing;
 use App\Models\RiwayatKesehatan;
+use App\Services\KesehatanJatuhTempoService;
 use App\Services\KesehatanService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,30 @@ class RiwayatKesehatanAdminController extends Controller
         return response()->json([
             'success' => true,
             'data'    => RiwayatKesehatanAdminResource::collection($riwayat),
+        ]);
+    }
+
+    /**
+     * Tindakan berulang (vaksin, obat cacing/kutu, vitamin) yang sudah atau akan jatuh tempo, hanya untuk kucing di
+     * kampus dan hanya tindakan terbaru per kucing+jenis. `dalam_hari` (0-365, bawaan 14) = jendela ke depan.
+     */
+    public function jatuhTempo(Request $request, KesehatanJatuhTempoService $layanan): JsonResponse
+    {
+        $f = $request->validate(['dalam_hari' => ['nullable', 'integer', 'between:0,365']], [
+            'dalam_hari.integer' => 'Jumlah hari harus berupa angka.',
+            'dalam_hari.between' => 'Jumlah hari harus di antara :min dan :max.',
+        ]);
+
+        $daftar = $layanan->daftar((int) ($f['dalam_hari'] ?? 14));
+
+        return response()->json([
+            'success' => true,
+            'data'    => $daftar->all(),
+            'meta'    => [
+                'total'            => $daftar->count(),
+                'jumlah_terlambat' => $daftar->where('status', 'terlambat')->count(),
+                'jumlah_segera'    => $daftar->whereIn('status', ['hari_ini', 'segera'])->count(),
+            ],
         ]);
     }
 

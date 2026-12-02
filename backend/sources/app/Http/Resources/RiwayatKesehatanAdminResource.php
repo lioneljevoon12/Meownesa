@@ -16,6 +16,7 @@ class RiwayatKesehatanAdminResource extends RiwayatKesehatanResource
             'id_kucing'    => $this->id_kucing,
         ] + parent::toArray($request) + [
             'client_uuid'  => $this->client_uuid,
+            'jatuh_tempo_berikutnya' => $this->jatuh_tempo_berikutnya?->format('Y-m-d'),
             'created_at'   => $this->created_at?->toIso8601String(),
             'updated_at'   => $this->updated_at?->toIso8601String(),
         ];
