@@ -22,6 +22,16 @@ export async function detailKucing(id: string): Promise<KucingDetail | null> {
   }
 }
 
+export interface RiwayatKesehatan {
+  tanggal: string;
+  jenis_tindakan: string;
+  catatan: string | null;
+}
+
+export async function riwayatKesehatan(id: number): Promise<RiwayatKesehatan[]> {
+  return (await get<RiwayatKesehatan[]>(`kucing/${id}/kesehatan`)).data;
+}
+
 export async function daftarKampus() {
   return (await get<Kampus[]>('kampus')).data;
 }

@@ -23,7 +23,7 @@ export function SiteHeader() {
 
         <nav className="hidden items-center gap-8 text-sm font-semibold text-ink-light lg:flex" aria-label="Navigasi utama">
           {NAV_UTAMA.map((n) => (
-            <Link key={n.href} href={n.href} className={`transition hover:text-magenta ${aktif(n.href) ? 'text-magenta' : ''}`} aria-current={aktif(n.href) ? 'page' : undefined}>
+            <Link key={n.href} href={n.href} className={`transition ${aktif(n.href) ? 'font-bold text-magenta' : 'hover:text-magenta'}`} aria-current={aktif(n.href) ? 'page' : undefined}>
               {n.label}
             </Link>
           ))}
@@ -52,7 +52,7 @@ export function SiteHeader() {
       {terbuka && (
         <div className="flex flex-col gap-3 border-t border-line bg-white px-5 py-4 text-sm font-semibold lg:hidden">
           {NAV_UTAMA.map((n) => (
-            <Link key={n.href} href={n.href} onClick={() => setTerbuka(false)} className="py-2 hover:text-magenta">
+            <Link key={n.href} href={n.href} onClick={() => setTerbuka(false)} className={`py-2 ${aktif(n.href) ? 'font-bold text-magenta' : 'hover:text-magenta'}`}>
               {n.label}
             </Link>
           ))}

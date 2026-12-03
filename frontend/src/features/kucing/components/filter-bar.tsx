@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, X } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import type { Kampus, Lokasi } from '../types';
@@ -10,11 +10,12 @@ interface Props {
   lokasi: Lokasi[];
 }
 
-const FILTER_KEYS = ['q', 'id_kampus', 'id_lokasi', 'status', 'jenis_kelamin', 'kelompok_usia', 'status_steril', 'sort'] as const;
+const FILTER_KEYS = ['q', 'id_kampus', 'id_lokasi', 'status', 'jenis_kelamin', 'kelompok_usia', 'status_steril'] as const;
 
 const selectClass =
-  'h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta';
+  'h-9 w-full rounded-lg border border-line bg-cream/40 px-3 text-xs font-semibold text-ink focus-visible:border-magenta focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta/20';
 
+/** Filter katalog mengikuti prototipe: pencarian, tab kampus, pil status, dan jenis kelamin; sisanya di "Filter lainnya". */
 export function FilterBar({ kampus, lokasi }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -23,7 +24,6 @@ export function FilterBar({ kampus, lokasi }: Props) {
   const [q, setQ] = useState(params.get('q') ?? '');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Ikuti perubahan URL dari luar (mis. tombol kembali atau "Hapus filter").
   useEffect(() => {
     setQ(params.get('q') ?? '');
   }, [params]);
@@ -34,7 +34,6 @@ export function FilterBar({ kampus, lokasi }: Props) {
       if (v) next.set(k, v);
       else next.delete(k);
     }
-    // Setiap perubahan filter kembali ke halaman pertama.
     next.delete('page');
     const qs = next.toString();
     mulai(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
@@ -47,8 +46,19 @@ export function FilterBar({ kampus, lokasi }: Props) {
   }
 
   const idKampus = params.get('id_kampus') ?? '';
+  const status = params.get('status') ?? '';
   const lokasiTampil = idKampus ? lokasi.filter((l) => String(l.id_kampus) === idKampus) : lokasi;
-  const adaFilter = FILTER_KEYS.some((k) => k !== 'sort' && params.get(k));
+  const adaLanjutan = ['id_lokasi', 'kelompok_usia', 'status_steril', 'sort'].some((k) => params.get(k));
+  const adaFilter = FILTER_KEYS.some((k) => params.get(k));
+
+  const tabKampus = (aktif: boolean) =>
+    `flex-1 rounded-lg py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta ${
+      aktif ? 'bg-magenta text-white shadow-sm' : 'text-ink-muted hover:text-magenta'
+    }`;
+  const pilStatus = (aktif: boolean) =>
+    `rounded-lg px-3 py-1 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta ${
+      aktif ? 'bg-magenta font-bold text-white' : 'bg-cream font-semibold text-ink hover:bg-magenta-50'
+    }`;
 
   return (
     <form
@@ -59,91 +69,126 @@ export function FilterBar({ kampus, lokasi }: Props) {
         if (timer.current) clearTimeout(timer.current);
         terapkan({ q: q.trim() });
       }}
-      className="rounded-2xl border border-line bg-white p-4"
+      className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5"
     >
-      <div className="relative">
-        <Search size={16} strokeWidth={1.5} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => ubahPencarian(e.target.value)}
-          placeholder="Cari nama atau kode"
-          aria-label="Cari kucing"
-          className="h-10 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta"
-        />
-      </div>
+      <div className="grid items-center gap-3 md:grid-cols-12">
+        <div className="relative md:col-span-7">
+          <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-magenta">
+            <Search className="h-4 w-4" aria-hidden />
+          </span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => ubahPencarian(e.target.value)}
+            placeholder="Cari nama kucing, kode kalung, atau ciri fisik..."
+            aria-label="Cari kucing"
+            className="w-full rounded-xl border border-line bg-cream/30 py-2.5 pl-10 pr-4 text-sm transition focus:border-magenta focus:outline-none focus:ring-2 focus:ring-magenta/20"
+          />
+        </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Pilihan label="Kampus" nilai={idKampus} onChange={(v) => terapkan({ id_kampus: v, id_lokasi: '' })}>
-          <option value="">Semua kampus</option>
+        <div className="flex items-center rounded-xl border border-line bg-cream/80 p-1 md:col-span-5" role="group" aria-label="Kampus">
+          <button type="button" aria-pressed={!idKampus} onClick={() => terapkan({ id_kampus: '', id_lokasi: '' })} className={tabKampus(!idKampus)}>
+            Semua Kampus
+          </button>
           {kampus.map((k) => (
-            <option key={k.id_kampus} value={k.id_kampus}>
-              {k.nama_kampus}
-            </option>
-          ))}
-        </Pilihan>
-        <Pilihan label="Lokasi" nilai={params.get('id_lokasi') ?? ''} onChange={(v) => terapkan({ id_lokasi: v })}>
-          <option value="">Semua lokasi</option>
-          {lokasiTampil.map((l) => (
-            <option key={l.id_lokasi} value={l.id_lokasi}>
-              {l.nama_lokasi}
-            </option>
-          ))}
-        </Pilihan>
-        <Pilihan label="Status" nilai={params.get('status') ?? ''} onChange={(v) => terapkan({ status: v })}>
-          <option value="">Semua status</option>
-          <option value="Tersedia">Siap diadopsi</option>
-          <option value="Terdata">Terdata kampus</option>
-        </Pilihan>
-        <Pilihan label="Jenis kelamin" nilai={params.get('jenis_kelamin') ?? ''} onChange={(v) => terapkan({ jenis_kelamin: v })}>
-          <option value="">Semua</option>
-          <option value="Jantan">Jantan</option>
-          <option value="Betina">Betina</option>
-        </Pilihan>
-        <Pilihan label="Usia" nilai={params.get('kelompok_usia') ?? ''} onChange={(v) => terapkan({ kelompok_usia: v })}>
-          <option value="">Semua usia</option>
-          <option value="Kitten">Kitten</option>
-          <option value="Remaja">Remaja</option>
-          <option value="Dewasa">Dewasa</option>
-        </Pilihan>
-        <Pilihan label="Steril" nilai={params.get('status_steril') ?? ''} onChange={(v) => terapkan({ status_steril: v })}>
-          <option value="">Semua</option>
-          <option value="Sudah">Sudah steril</option>
-          <option value="Belum">Belum steril</option>
-          <option value="Tidak Diketahui">Belum diketahui</option>
-        </Pilihan>
-        <Pilihan label="Urutkan" nilai={params.get('sort') ?? ''} onChange={(v) => terapkan({ sort: v })}>
-          <option value="">Nama (A–Z)</option>
-          <option value="terbaru">Terbaru</option>
-        </Pilihan>
-
-        {adaFilter && (
-          <div className="flex items-end">
             <button
+              key={k.id_kampus}
               type="button"
-              onClick={() => {
-                setQ('');
-                mulai(() => router.replace(pathname, { scroll: false }));
-              }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-magenta transition hover:bg-magenta-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta"
+              aria-pressed={idKampus === String(k.id_kampus)}
+              onClick={() => terapkan({ id_kampus: String(k.id_kampus), id_lokasi: '' })}
+              className={tabKampus(idKampus === String(k.id_kampus))}
             >
-              <X size={16} strokeWidth={1.5} aria-hidden />
-              Hapus filter
+              {k.nama_kampus.replace(/^Kampus\s+/i, '')}
             </button>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
-    </form>
-  );
-}
 
-function Pilihan({ label, nilai, onChange, children }: { label: string; nilai: string; onChange: (v: string) => void; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1 block text-xs text-ink-muted">{label}</span>
-      <select value={nilai} onChange={(e) => onChange(e.target.value)} className={selectClass}>
-        {children}
-      </select>
-    </label>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-3">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Status">
+          <span className="text-xs font-bold text-ink-muted">Status:</span>
+          <button type="button" aria-pressed={!status} onClick={() => terapkan({ status: '' })} className={pilStatus(!status)}>
+            Semua Status
+          </button>
+          <button type="button" aria-pressed={status === 'Tersedia'} onClick={() => terapkan({ status: 'Tersedia' })} className={pilStatus(status === 'Tersedia')}>
+            Siap Diadopsi
+          </button>
+          <button type="button" aria-pressed={status === 'Terdata'} onClick={() => terapkan({ status: 'Terdata' })} className={pilStatus(status === 'Terdata')}>
+            Terdata Kampus
+          </button>
+        </div>
+
+        <label className="flex items-center gap-2">
+          <span className="text-xs font-bold text-ink-muted">Jenis Kelamin:</span>
+          <select value={params.get('jenis_kelamin') ?? ''} onChange={(e) => terapkan({ jenis_kelamin: e.target.value })} className={`${selectClass} w-auto`}>
+            <option value="">Semua Gender</option>
+            <option value="Betina">Betina</option>
+            <option value="Jantan">Jantan</option>
+          </select>
+        </label>
+      </div>
+
+      <details className="group border-t border-line/60 pt-3" open={adaLanjutan}>
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-xs font-bold text-magenta [&::-webkit-details-marker]:hidden">
+          Filter lainnya
+          <ChevronDown className="h-3.5 w-3.5 transition group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Lokasi</span>
+            <select value={params.get('id_lokasi') ?? ''} onChange={(e) => terapkan({ id_lokasi: e.target.value })} className={selectClass}>
+              <option value="">Semua lokasi</option>
+              {lokasiTampil.map((l) => (
+                <option key={l.id_lokasi} value={l.id_lokasi}>
+                  {l.nama_lokasi}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Usia</span>
+            <select value={params.get('kelompok_usia') ?? ''} onChange={(e) => terapkan({ kelompok_usia: e.target.value })} className={selectClass}>
+              <option value="">Semua usia</option>
+              <option value="Kitten">Kitten</option>
+              <option value="Remaja">Remaja</option>
+              <option value="Dewasa">Dewasa</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Sterilisasi</span>
+            <select value={params.get('status_steril') ?? ''} onChange={(e) => terapkan({ status_steril: e.target.value })} className={selectClass}>
+              <option value="">Semua</option>
+              <option value="Sudah">Sudah steril</option>
+              <option value="Belum">Belum steril</option>
+              <option value="Tidak Diketahui">Belum diketahui</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-[11px] font-semibold text-ink-muted">Urutkan</span>
+            <select value={params.get('sort') ?? ''} onChange={(e) => terapkan({ sort: e.target.value })} className={selectClass}>
+              <option value="">Nama (A–Z)</option>
+              <option value="terbaru">Terbaru</option>
+            </select>
+          </label>
+        </div>
+      </details>
+
+      {adaFilter && (
+        <div className="-mt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setQ('');
+              const next = new URLSearchParams();
+              if (params.get('view')) next.set('view', params.get('view')!);
+              mulai(() => router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false }));
+            }}
+            className="rounded-full bg-magenta px-5 py-2 text-xs font-bold text-white transition hover:bg-magenta-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-magenta focus-visible:ring-offset-2"
+          >
+            Reset Filter
+          </button>
+        </div>
+      )}
+    </form>
   );
 }

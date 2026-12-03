@@ -48,6 +48,8 @@ interface RequestOptions {
   signal?: AbortSignal;
   /** Tanpa token meskipun sedang login (mis. pelacakan publik). */
   anonim?: boolean;
+  /** Hanya di server: simpan hasil di cache Next selama sekian detik (data yang jarang berubah). */
+  revalidate?: number;
 }
 
 function bangunUrl(path: string, query?: RequestOptions['query']): string {
@@ -78,7 +80,13 @@ export async function api<T, M = unknown>(path: string, opts: RequestOptions = {
 
   let res: Response;
   try {
-    res = await fetch(bangunUrl(path, opts.query), { method: opts.method ?? 'GET', headers, body, signal: opts.signal });
+    res = await fetch(bangunUrl(path, opts.query), {
+      method: opts.method ?? 'GET',
+      headers,
+      body,
+      signal: opts.signal,
+      ...(opts.revalidate !== undefined ? { next: { revalidate: opts.revalidate } } : {}),
+    });
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e;
     throw new ApiError(0, 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.');

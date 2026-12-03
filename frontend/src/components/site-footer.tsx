@@ -1,7 +1,9 @@
+import { Lock } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { INSTAGRAM_BAWAAN } from '@/features/info/api';
 
-export function SiteFooter() {
+export function SiteFooter({ formUrl, instagramUrl }: { formUrl?: string | null; instagramUrl?: string | null }) {
   return (
     <footer className="mt-auto border-t border-magenta-900/40 bg-ink pb-10 pt-16 text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
@@ -27,10 +29,16 @@ export function SiteFooter() {
           </div>
 
           <div className="flex flex-col gap-2.5 text-xs text-white/80 lg:col-span-2">
-            <span className="mb-1 font-display text-sm font-bold text-white">Layanan</span>
+            <span className="mb-1 font-display text-sm font-bold text-white">Layanan &amp; Akses</span>
             <Link href="/adopsi" className="transition hover:text-sun">Formulir Adopsi</Link>
             <Link href="/adopsi/lacak" className="transition hover:text-sun">Lacak Pengajuan</Link>
-            <Link href="/peta" className="transition hover:text-sun">Peta Lokasi</Link>
+            <Link href="/admin" className="flex items-center gap-1 font-bold text-sun transition hover:underline">
+              <Lock className="h-3 w-3" aria-hidden /> Portal Admin
+            </Link>
+            {formUrl && (
+              <a href={formUrl} target="_blank" rel="noopener noreferrer" className="transition hover:text-sun">Lapor Kucing (G-Form)</a>
+            )}
+            <a href={instagramUrl || INSTAGRAM_BAWAAN} target="_blank" rel="noopener noreferrer" className="transition hover:text-sun">Instagram Resmi</a>
           </div>
 
           <div className="flex flex-col gap-2.5 text-xs text-white/80 lg:col-span-3">
@@ -47,7 +55,7 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-8 text-xs text-white/60">
-          <p>© 2026 MeowNesa × Jaga Satwa UNESA</p>
+          <p>© 2026 MeowNesa × Jaga Satwa UNESA. Dikembangkan oleh Kelompok 7 D4 Manajemen Informatika UNESA.</p>
           <span className="text-white/40">Surabaya, Indonesia</span>
         </div>
       </div>

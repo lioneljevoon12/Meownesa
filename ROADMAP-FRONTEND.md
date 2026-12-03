@@ -61,7 +61,7 @@
 ### dev-frontend-01: Beranda, Katalog, Detail Kucing, & Peta
 
 - **Tujuan:** pengunjung dapat mengenal populasi kucing kampus dan menemukan kucing yang bisa diadopsi.
-- **Halaman:** `/` (hero, statistik singkat, kucing unggulan, ajakan Jaga Satwa; kampanye kalung dan artikel terbaru menyusul di dev-frontend-03 agar tidak ada tautan mati), `/kucing` (daftar + filter kampus/lokasi/usia/jenis kelamin/status steril + pencarian + paginasi), `/kucing/[id]` (galeri foto, profil, status, tombol Ajukan Adopsi bila Tersedia), `/peta` (peta Leaflet dua kampus).
+- **Halaman (mengikuti prototipe 100%):** `/` (bar pengumuman berputar, hero + "Cat of The Week", bento ekosistem, katalog kucing dengan pil filter dan pratinjau cepat, kampanye kalung, artikel terbaru, tentang Jaga Satwa, donasi dan pelaporan), `/kucing` (satu halaman, dua tampilan: katalog dengan filter + paginasi, dan peta persebaran dengan panel kucing per lokasi lewat `?view=map`), `/kucing/[id]` (galeri + lightbox, profil, catatan kesehatan dari backend, kotak adopsi bila Tersedia, kucing terkait), `/peta` (dialihkan ke `/kucing?view=map`).
 - **API:** `GET /api/kucing`, `GET /api/kucing/{id}`, `GET /api/kampus`, `GET /api/lokasi`, `GET /api/peta/persebaran`, `GET /api/info-publik`. Daftar kucing mendukung ETag/304 (`cache.publik`).
 - **Rujukan prototipe:** `index.html`, `src/cat-informations/*`.
 - **Kriteria Keberhasilan:**
@@ -69,7 +69,7 @@
   - [x] Hanya kucing yang dikembalikan backend yang tampil; perkiraan usia dan warna bulu ditampilkan bila ada.
   - [x] Peta menampilkan titik lokasi dengan jumlah kucing dan jumlah siap adopsi; klik titik menuju daftar kucing lokasi itu.
   - [x] Keadaan memuat/kosong/galat tersedia; gambar memakai `alt` yang bermakna.
-- **Catatan implementasi:** halaman `/kucing` dan `/kucing/[id]` dirender di server dengan filter di URL; `/` dan `/peta` disusun ulang tiap 60 detik (ISR). Peta memakai Leaflet + OpenStreetMap, dengan pilihan kampus karena titik antarkampus terlalu jauh untuk satu tampilan. Foto memakai `<img>` biasa dari URL absolut backend (`APP_URL` harus alamat publik backend). Tautan `/adopsi`, `/artikel`, `/donasi` baru hidup di dev-frontend-02 dan 03. Teks situs sengaja dibuat singkat (kalimat pendek, tanpa tanda seru, tanpa klaim yang tidak bisa dicek).
+- **Catatan implementasi:** teks, susunan, dan gaya mengikuti prototipe (`index.html`, `cat-informations/*`, `components/layout.js`); bagian yang datanya ada di backend diambil dari API (kucing, kampus, lokasi, peta, artikel unggulan, info publik), sisanya memakai teks prototipe. `/kucing` dan `/kucing/[id]` dirender di server dengan filter di URL; `/` disusun ulang tiap 60 detik (ISR) dan `info-publik` di-cache 5 menit. Peta memakai Leaflet + OpenStreetMap (koordinat backend berupa lintang/bujur, jadi peta ilustrasi SVG prototipe tidak dipakai) dan kategori spot prototipe dilewati karena backend belum menyimpannya. Chip kalung berwarna, sifat, dan vaksin per kucing di prototipe belum punya kolom di backend sehingga tidak ditampilkan; ditampilkan lewat kode kalung, warna bulu, dan riwayat kesehatan. Tautan donasi, pelaporan, dan Instagram hanya muncul bila admin mengisinya di backend. Foto memakai `<img>` dari URL absolut backend (`APP_URL` harus alamat publik backend). Tautan `/adopsi`, `/artikel`, `/donasi`, `/admin` baru hidup di milestone berikutnya.
 
 ### dev-frontend-02: Pengajuan Adopsi Publik & Pelacakan
 
@@ -88,7 +88,7 @@
 - **Halaman:** `/artikel` (daftar + kategori + paginasi), `/artikel/[slug]` (render Markdown aman), `/donasi` (rekening/QRIS dan kanal pelaporan dari backend).
 - **API:** `GET /api/artikel`, `/artikel/featured`, `/artikel/kategori`, `/artikel/{slug}`, `GET /api/info-publik`.
 - **Rujukan prototipe:** `src/cms-blog-awarness/*`, `src/donation/index.html`.
-- **Tambahan beranda:** setelah artikel tersedia, tambahkan strip "Artikel terbaru" (`GET /api/artikel/featured`) dan kampanye kalung ke `/`.
+- **Catatan:** strip "Artikel terbaru" dan kampanye kalung sudah ada di beranda sejak dev-frontend-01; halaman `/artikel/[slug]` yang ditautkan darinya dibangun di sini.
 - **Kriteria Keberhasilan:** [ ] Markdown dirender tanpa HTML mentah. [ ] Metadata SEO per artikel (judul, deskripsi, gambar OG). [ ] Informasi donasi dan pelaporan tampil dari data backend, bukan ditulis tetap.
 
 ### dev-frontend-04: Autentikasi & Kerangka Panel Admin
