@@ -13,7 +13,7 @@
 |---|---|---|:---:|
 | **dev-frontend-00** | Fondasi: Scaffold Next.js, Tema dari Prototipe, Klien API, Layout Publik | Prototipe (design-system), Bab 2.7 | ✅ **SELESAI** |
 | **dev-frontend-01** | Beranda, Katalog Kucing, Detail Kucing, & Peta Persebaran | MEOW-F-01 s/d 06, F-38 s/d 40 | ✅ **SELESAI** |
-| **dev-frontend-02** | Pengajuan Adopsi Publik (Formulir + Lampiran) & Pelacakan Status | MEOW-F-13 s/d 18, BR-03/04/14 | ⏳ Belum |
+| **dev-frontend-02** | Pengajuan Adopsi Publik (Formulir + Lampiran) & Pelacakan Status | MEOW-F-13 s/d 18, BR-03/04/14 | ✅ **SELESAI** |
 | **dev-frontend-03** | Artikel & Edukasi, Informasi Donasi & Pelaporan | MEOW-F-34 s/d 37 | ⏳ Belum |
 | **dev-frontend-04** | Autentikasi & Kerangka Panel Admin (Login, Aktivasi, Lupa/Reset Password, Sesi) | MEOW-F-41 s/d 44, NF-01 s/d 03 | ⏳ Belum |
 | **dev-frontend-05** | Dashboard Admin & Notifikasi | MEOW-F-38, F-40, F-30 s/d 33 | ⏳ Belum |
@@ -74,14 +74,15 @@
 ### dev-frontend-02: Pengajuan Adopsi Publik & Pelacakan
 
 - **Tujuan:** calon adopter mengajukan tanpa akun dan memantau statusnya.
-- **Halaman:** `/adopsi` (pilih kucing Tersedia, formulir identitas + alamat + unggah KTP/foto rumah), `/adopsi/lacak` (kode tracking + nomor pengajuan), `/adopsi/lacak/[kode]` (linimasa tahap, status, lampiran, tarik pengajuan, ganti lampiran).
+- **Halaman (mengikuti prototipe):** `/adopsi` (pemilih kucing Tersedia dengan pencarian, `?kucing=ID` memilih kucing awal; formulir identitas + alamat + unggah KTP dan 2–4 foto rumah; layar sukses berisi nomor pengajuan dan kode tracking), `/adopsi/lacak` (satu halaman: formulir nomor + kode, lalu hasil berisi status, linimasa 4 tahap, lampiran, ganti/hapus lampiran, dan tarik pengajuan).
 - **API:** `POST /api/adopsi/ajukan`, `POST /api/adopsi/upload-lampiran`, `GET /api/adopsi/tracking/{kode}`, `POST /api/adopsi/tracking/{kode}/tarik`, `DELETE /api/adopsi/tracking/{kode}/lampiran/{id}`.
 - **Rujukan prototipe:** `src/adoption/apply.html`, `tracking.html`.
 - **Kriteria Keberhasilan:**
-  - [ ] Setelah mengajukan, nomor pengajuan dan kode tracking ditampilkan jelas dengan tombol salin dan peringatan untuk menyimpannya.
-  - [ ] Validasi berkas (jenis dan ukuran) di klien; galat 422 dan pembatasan laju (429) ditampilkan dengan ramah.
-  - [ ] Halaman pelacakan menampilkan tanggal rencana penghapusan data (`akan_dihapus_pada`) dan pesan "data sudah dihapus" bila `data_dihapus`.
-  - [ ] Kode tracking tidak dimasukkan ke log atau analitik.
+  - [x] Setelah mengajukan, nomor pengajuan dan kode tracking ditampilkan jelas dengan tombol salin dan peringatan untuk menyimpannya.
+  - [x] Validasi berkas (jenis dan ukuran) di klien; galat 422 dan pembatasan laju (429) ditampilkan dengan ramah.
+  - [x] Halaman pelacakan menampilkan tanggal rencana penghapusan data (`akan_dihapus_pada`) dan pesan "data sudah dihapus" bila `data_dihapus`.
+  - [x] Kode tracking tidak dimasukkan ke log atau analitik.
+- **Catatan implementasi:** alur terverifikasi end-to-end terhadap backend uji (kirim pengajuan dengan 1 KTP + 3 foto rumah, lacak, hapus dan unggah lampiran, tarik pengajuan). Kode tracking dan nomor pengajuan hanya hidup di memori halaman: layar sukses menautkan ke `/adopsi/lacak#nomor=…&kode=…` (hash tidak pernah dikirim ke server, lalu dibersihkan dari URL), halaman pelacakan `noindex` dengan `referrer: no-referrer`, tidak ada `localStorage`. Karena itu rute `/adopsi/lacak/[kode]` pada rencana awal diganti satu halaman `/adopsi/lacak` seperti prototipe. Foto rumah pertama dikirim bersama pengajuan (`foto_rumah`), sisanya lewat `upload-lampiran` memakai kode yang baru diterima; bila ada yang gagal, layar sukses memberi tahu dan berkas bisa ditambah dari halaman pelacakan (batas backend: 5 lampiran per pengajuan, sehingga 1 KTP + maksimal 4 foto rumah). **Isian prototipe yang belum punya kolom di backend tidak ditampilkan** agar tidak mengumpulkan data yang dibuang: status tempat tinggal, persetujuan penghuni, pekerjaan/penghasilan, sistem pemeliharaan, pengalaman, dan rencana pakan. Ketiga komitmen perawatan tetap sebagai kotak centang, ditambah persetujuan data pribadi (`persetujuan_data`, wajib di backend). Hasil pelacakan hanya memuat nama depan pemohon (backend sengaja tidak mengirim WhatsApp dan alamat) dan nomor pengajuan wajib diisi bersama kode (di backend opsional) karena tarik pengajuan membutuhkan keduanya. Tombol "demo cepat" prototipe dihapus karena memakai data palsu.
 
 ### dev-frontend-03: Artikel, Edukasi, Donasi & Pelaporan
 
