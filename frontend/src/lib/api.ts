@@ -1,7 +1,10 @@
 /**
  * Klien API MeowNesa. Semua respons backend berbentuk { success, message?, data, meta? }.
- * - Browser memanggil `/api/...` pada domain frontend (diteruskan ke Laravel oleh next.config.ts).
- * - Galat 422 membawa `errors` per field; 401 memicu `onUnauthorized` (mis. arahkan ke halaman login).
+ * - Browser memanggil `/api/...` pada domain frontend (diteruskan ke Laravel oleh next.config.ts) untuk data publik,
+ *   dan `/sesi/api/...` (opsi `sesi: true`) untuk data yang butuh login: token ada di cookie httpOnly dan
+ *   ditambahkan oleh route handler, jadi tidak pernah terlihat oleh JavaScript.
+ * - Server (komponen server) memanggil backend langsung; untuk data yang butuh login berikan `token` dari cookie.
+ * - Galat 422 membawa `errors` per field; 401 pada panggilan ber-sesi memicu `onUnauthorized` (arahkan ke login).
  */
 
 export interface Envelope<T, M = unknown> {
@@ -16,6 +19,8 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public errors: Record<string, string[]> = {},
+    /** Detik tunggu dari header Retry-After (galat 429), bila ada. */
+    public retryAfter?: number,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -27,14 +32,10 @@ export class ApiError extends Error {
   }
 }
 
-type TokenProvider = () => string | null;
-
-let getToken: TokenProvider = () => null;
 let onUnauthorized: () => void = () => {};
 
-/** Dipasang sekali oleh sesi login (Tahap 2); halaman publik tidak memakainya. */
-export function configureApi(opts: { getToken?: TokenProvider; onUnauthorized?: () => void }) {
-  if (opts.getToken) getToken = opts.getToken;
+/** Dipasang sekali oleh SesiProvider (area admin/adopter); halaman publik tidak memakainya. */
+export function configureApi(opts: { onUnauthorized?: () => void }) {
   if (opts.onUnauthorized) onUnauthorized = opts.onUnauthorized;
 }
 
@@ -46,15 +47,21 @@ interface RequestOptions {
   form?: FormData;
   headers?: Record<string, string>;
   signal?: AbortSignal;
-  /** Tanpa token meskipun sedang login (mis. pelacakan publik). */
+  /** Hanya di peramban: panggil lewat /sesi/api (token dari cookie httpOnly ditambahkan di server). */
+  sesi?: boolean;
+  /** Hanya di server: token dari cookie sesi untuk memanggil backend langsung. */
+  token?: string;
+  /** Tidak dipakai lagi (bawaannya memang tanpa token); dipertahankan agar pemanggil lama tetap valid. */
   anonim?: boolean;
   /** Hanya di server: simpan hasil di cache Next selama sekian detik (data yang jarang berubah). */
   revalidate?: number;
 }
 
-function bangunUrl(path: string, query?: RequestOptions['query']): string {
-  const base = typeof window === 'undefined' ? (process.env.BACKEND_URL ?? 'http://127.0.0.1:8000') : '';
-  const url = `${base}/api/${path.replace(/^\/+/, '')}`;
+function bangunUrl(path: string, query?: RequestOptions['query'], sesi?: boolean): string {
+  const server = typeof window === 'undefined';
+  const base = server ? (process.env.BACKEND_URL ?? 'http://127.0.0.1:8000') : '';
+  const awalan = !server && sesi ? '/sesi/api' : '/api';
+  const url = `${base}${awalan}/${path.replace(/^\/+/, '')}`;
   if (!query) return url;
 
   const q = new URLSearchParams();
@@ -67,8 +74,7 @@ function bangunUrl(path: string, query?: RequestOptions['query']): string {
 
 export async function api<T, M = unknown>(path: string, opts: RequestOptions = {}): Promise<Envelope<T, M>> {
   const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
-  const token = opts.anonim ? null : getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
 
   let body: BodyInit | undefined;
   if (opts.form) {
@@ -80,7 +86,7 @@ export async function api<T, M = unknown>(path: string, opts: RequestOptions = {
 
   let res: Response;
   try {
-    res = await fetch(bangunUrl(path, opts.query), {
+    res = await fetch(bangunUrl(path, opts.query, opts.sesi), {
       method: opts.method ?? 'GET',
       headers,
       body,
@@ -95,8 +101,8 @@ export async function api<T, M = unknown>(path: string, opts: RequestOptions = {
   const json = (await res.json().catch(() => null)) as (Partial<Envelope<T, M>> & { errors?: Record<string, string[]> }) | null;
 
   if (!res.ok) {
-    if (res.status === 401 && token) onUnauthorized();
-    throw new ApiError(res.status, json?.message ?? `Permintaan gagal (${res.status}).`, json?.errors ?? {});
+    if (res.status === 401 && (opts.sesi || opts.token)) onUnauthorized();
+    throw new ApiError(res.status, json?.message ?? `Permintaan gagal (${res.status}).`, json?.errors ?? {}, Number(res.headers.get('retry-after')) || undefined);
   }
 
   return json as Envelope<T, M>;
@@ -106,3 +112,7 @@ export const get = <T, M = unknown>(path: string, query?: RequestOptions['query'
   api<T, M>(path, { ...o, query });
 export const post = <T, M = unknown>(path: string, body?: unknown, o: Omit<RequestOptions, 'body' | 'method'> = {}) =>
   api<T, M>(path, { ...o, method: 'POST', body });
+export const put = <T, M = unknown>(path: string, body?: unknown, o: Omit<RequestOptions, 'body' | 'method'> = {}) =>
+  api<T, M>(path, { ...o, method: 'PUT', body });
+export const hapus = <T, M = unknown>(path: string, body?: unknown, o: Omit<RequestOptions, 'body' | 'method'> = {}) =>
+  api<T, M>(path, { ...o, method: 'DELETE', body });

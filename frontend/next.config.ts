@@ -51,6 +51,10 @@ const config: NextConfig = {
       { source: '/storage/:path*', destination: `${backend}/storage/:path*` },
     ];
   },
+  async redirects() {
+    // Roadmap menyebut /aktivasi, tetapi tautan email backend memakai /aktivasi-akun; keduanya diterima.
+    return [{ source: '/aktivasi', destination: '/aktivasi-akun', permanent: false }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: headerKeamanan },
