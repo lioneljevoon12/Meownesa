@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Kucing;
+use App\Models\PemberianMakan;
+use Carbon\Carbon;
 use App\Services\StatusKucingService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,7 +37,7 @@ class TandaiStatusKucingRequest extends FormRequest
             'ids.*'    => ['integer', 'distinct', Rule::exists('kucing', 'id_kucing')],
             // Penandaan massal hanya untuk status "tiada": mengoreksi/menemukan kembali dilakukan satu per satu dengan alasan.
             'status'   => ['required', Rule::in($massal ? ['Almarhum', 'Hilang'] : StatusKucingService::TARGET)],
-            'tanggal'  => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today', 'after_or_equal:2015-01-01'],
+            'tanggal'  => ['nullable', 'date_format:Y-m-d', 'before_or_equal:'.Carbon::now(PemberianMakan::ZONA_WAKTU)->toDateString(), 'after_or_equal:2015-01-01'],
             'alasan'   => ['nullable', 'string', 'max:500'],
         ];
     }

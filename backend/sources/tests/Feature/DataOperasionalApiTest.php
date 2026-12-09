@@ -252,6 +252,19 @@ class DataOperasionalApiTest extends TestCase
         $this->postJson('/api/admin/feeding', ['id_kucing' => $k->id_kucing, 'tanggal' => '2026-11-26', 'status_pemberian' => 'Tuntas'], $this->admin())->assertStatus(422);   // tidak lagi diberi makan
     }
 
+    public function test_tanggal_hari_ini_menurut_wib_diterima_walau_di_utc_masih_kemarin(): void
+    {
+        // 27 Nov 2026 01.00 WIB = 26 Nov 18.00 UTC; zona aplikasi UTC tidak boleh menolak "hari ini" menurut WIB.
+        Carbon::setTestNow(Carbon::create(2026, 11, 27, 1, 0, 0, 'Asia/Jakarta'));
+        $k = $this->buatKucing(['status_kucing' => 'Terdata']);
+        $h = $this->admin();
+
+        $this->tandai($k, ['tanggal' => '2026-11-27'], $h)->assertOk();
+        $this->tandai($k, ['status' => 'Terdata', 'tanggal' => '2026-11-27', 'alasan' => 'Koreksi'], $h)->assertOk();
+        $this->putJson("/api/admin/kucing/{$k->id_kucing}", ['perkiraan_tanggal_lahir' => '2026-11-27'], $h)->assertOk();
+        $this->tandai($k, ['tanggal' => '2026-11-28'], $h)->assertStatus(422)->assertJsonValidationErrors('tanggal');
+    }
+
     public function test_tanggal_bawaan_hari_ini_dan_tidak_boleh_masa_depan(): void
     {
         $k = $this->buatKucing(['status_kucing' => 'Terdata']);
