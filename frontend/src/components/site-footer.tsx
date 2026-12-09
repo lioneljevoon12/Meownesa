@@ -1,4 +1,3 @@
-import { Lock } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { INSTAGRAM_BAWAAN } from '@/features/info/api';
@@ -32,9 +31,6 @@ export function SiteFooter({ formUrl, instagramUrl }: { formUrl?: string | null;
             <span className="mb-1 font-display text-sm font-bold text-white">Layanan &amp; Akses</span>
             <Link href="/adopsi" className="transition hover:text-sun">Formulir Adopsi</Link>
             <Link href="/adopsi/lacak" className="transition hover:text-sun">Lacak Pengajuan</Link>
-            <Link href="/admin" className="flex items-center gap-1 font-bold text-sun transition hover:underline">
-              <Lock className="h-3 w-3" aria-hidden /> Portal Admin
-            </Link>
             {formUrl && (
               <a href={formUrl} target="_blank" rel="noopener noreferrer" className="transition hover:text-sun">Lapor Kucing (G-Form)</a>
             )}

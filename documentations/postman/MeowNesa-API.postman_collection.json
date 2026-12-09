@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "MeowNesa API (dev-backend-01 s/d 20)",
+    "name": "MeowNesa API (dev-backend-01 s/d 20 + pengerasan keamanan)",
     "description": "Koleksi uji API MeowNesa.\n\n1. Isi variabel koleksi `password` (password akun seed di database/seeders/UserSeeder.php).\n2. Pastikan `php artisan serve` berjalan.\n3. Jalankan folder \"0. Login\" lebih dulu, lalu folder lain berurutan (atau Run collection).\n\nToken dan id disimpan otomatis oleh skrip test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -206,6 +206,22 @@
     {
       "key": "id_kesehatan_jt",
       "value": ""
+    },
+    {
+      "key": "kode_2fa",
+      "value": ""
+    },
+    {
+      "key": "rahasia_2fa",
+      "value": ""
+    },
+    {
+      "key": "tantangan_2fa",
+      "value": ""
+    },
+    {
+      "key": "id_user_admin_2fa",
+      "value": ""
     }
   ],
   "item": [
@@ -262,7 +278,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Token otomatis disimpan ke variabel {{token}} dan dipakai semua request lain."
+            "description": "Token otomatis disimpan ke variabel {{token}} dan dipakai semua request lain. Bila akun mengaktifkan verifikasi dua langkah, respons berisi perlu_2fa dan tantangan (lihat folder 24); token pengurus berumur 60 menit dan batas sesi 12 jam."
           }
         },
         {
@@ -11206,7 +11222,438 @@
       ]
     },
     {
-      "name": "24. Bersih-bersih",
+      "name": "24. Keamanan Akun: Verifikasi Dua Langkah TOTP (MANUAL, mengubah akun admin seed)",
+      "item": [
+        {
+          "name": "Profil saya (simpan id admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set(\"id_user_admin_2fa\", j.data.id_user);",
+                  "pm.test(\"Ada status dua langkah\", function () { pm.expect(j.data).to.have.property(\"dua_langkah_aktif\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Jalankan setelah folder 0. Menyimpan id akun admin untuk langkah reset oleh Super Admin."
+          }
+        },
+        {
+          "name": "Status 2FA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Ada status aktif\", function () { pm.expect(j.data).to.have.property(\"aktif\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Siapkan 2FA (butuh password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.collectionVariables.set(\"rahasia_2fa\", j.data.rahasia);",
+                  "pm.test(\"Ada rahasia dan URI otpauth\", function () { pm.expect(j.data.uri_otpauth).to.include(\"otpauth://totp/\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa/siapkan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa",
+                "siapkan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Masukkan rahasia/URI ke aplikasi autentikator (Google Authenticator, Authy, 1Password). Rahasia hanya muncul di sini."
+          }
+        },
+        {
+          "name": "Konfirmasi 2FA (isi {{kode_2fa}} dari aplikasi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"8 kode cadangan ditampilkan sekali\", function () { pm.expect(j.data.kode_cadangan.length).to.eql(8); pm.expect(j.data.aktif).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa/konfirmasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa",
+                "konfirmasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"{{kode_2fa}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "MANUAL: isi variabel koleksi kode_2fa dengan kode 6 digit dari aplikasi autentikator, lalu kirim. Simpan 8 kode cadangan di tempat aman."
+          }
+        },
+        {
+          "name": "Login tahap 1 (password benar, minta kode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Tantangan 2FA, tanpa token\", function () { pm.expect(j.data.perlu_2fa).to.eql(true); pm.expect(j.data).to.not.have.property(\"token\"); });",
+                  "pm.collectionVariables.set(\"tantangan_2fa\", j.data.tantangan);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email_admin}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Akun yang mengaktifkan 2FA tidak langsung menerima token. Tantangan berlaku 5 menit dan hangus setelah 5 kode salah."
+          }
+        },
+        {
+          "name": "Login tahap 2 (kode TOTP atau kode cadangan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Token terbit\", function () { pm.expect(j.data.token).to.be.a(\"string\"); });",
+                  "pm.collectionVariables.set(\"token\", j.data.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa/verifikasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa",
+                "verifikasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tantangan\": \"{{tantangan_2fa}}\",\n  \"kode\": \"{{kode_2fa}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "MANUAL: isi kode_2fa dengan kode BARU (kode yang sama tidak bisa dipakai dua kali; tunggu pergantian 30 detik) atau satu kode cadangan."
+          }
+        },
+        {
+          "name": "Kode salah ditolak (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa/verifikasi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa",
+                "verifikasi"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tantangan\": \"tantangan-palsu\",\n  \"kode\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Nonaktifkan 2FA (password + kode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Nonaktif\", function () { pm.expect(pm.response.json().data.aktif).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/2fa/nonaktifkan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "2fa",
+                "nonaktifkan"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\",\n  \"kode\": \"{{kode_2fa}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "MANUAL: butuh kode baru dari aplikasi. Alternatif bila perangkat hilang: Super Admin memakai request berikutnya, atau `php artisan akun:reset-2fa <email>` di server."
+          }
+        },
+        {
+          "name": "Super Admin mereset 2FA admin (perangkat hilang)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"2FA mati, sesi admin dikeluarkan\", function () { pm.expect(pm.response.json().data.dua_langkah_aktif).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/superadmin/users/{{id_user_admin_2fa}}/reset-2fa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "users",
+                "{{id_user_admin_2fa}}",
+                "reset-2fa"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_super}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Hanya untuk admin yang 2FA-nya aktif. Mematikan 2FA dan mengeluarkan semua sesi admin itu; setelah ini token admin di koleksi tidak berlaku, jalankan lagi folder 0."
+          }
+        }
+      ]
+    },
+    {
+      "name": "25. Bersih-bersih",
       "item": [
         {
           "name": "Hapus kucing uji",

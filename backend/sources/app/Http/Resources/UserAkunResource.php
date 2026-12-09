@@ -25,6 +25,7 @@ class UserAkunResource extends JsonResource
             'role'           => $this->role,
             'role_label'     => User::ROLE_LABEL[$this->role] ?? $this->role,
             'status_akun'    => $this->status_akun,
+            'dua_langkah_aktif' => $this->resource->duaLangkahAktif(),
             // Atribut `login_terakhir` disisipkan oleh kueri daftar/detail (subkueri audit_log).
             'login_terakhir' => $this->resource->getAttribute('login_terakhir')
                 ? \Carbon\Carbon::parse($this->resource->getAttribute('login_terakhir'))->setTimezone(PemberianMakan::ZONA_WAKTU)->toIso8601String()

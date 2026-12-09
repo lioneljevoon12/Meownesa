@@ -30,6 +30,7 @@
 | **dev-backend-18** | Modul Data Operasional (Petugas Feeding, Jatuh Tempo Kesehatan, Profil Kucing, Penandaan Status & Riwayatnya) | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-19** | Modul Laporan, Ekspor CSV & Impor Riwayat Feeding | Kebutuhan operasional (di luar proposal) | ✅ **SELESAI** |
 | **dev-backend-20** | Modul Privasi: Retensi Data Pelamar (hapus 14 hari setelah ditolak/dibatalkan) | Kebutuhan privasi (di luar proposal) | ✅ **SELESAI** |
+| **dev-backend-21** | Pengerasan Keamanan: 2FA TOTP opsional pengurus, token pengurus pendek, batas login berlapis, header keamanan, proxy tepercaya, pembaruan dependensi | Audit keamanan (di luar proposal) | ✅ **SELESAI** |
 
 ---
 
@@ -701,6 +702,35 @@
   - **Batas aman:** pengajuan SELESAI atau yang punya serah terima tidak pernah dibersihkan. Status diperiksa ulang setelah baris dikunci. Berkas disk dihapus SETELAH basis data berhasil diubah. Satu kegagalan dicatat di log dan tidak menghentikan yang lain; aman dijalankan berulang.
   - Catatan internal baru pada pengajuan yang datanya sudah dihapus ditolak (422).
   - **Perlu cron `schedule:run`** di server (sama dengan notifikasi dan sinkronisasi). Tanpa itu, penghapusan tidak berjalan; periksa dengan `php artisan privasi:bersihkan --simulasi`.
+
+---
+
+### dev-backend-21: Pengerasan Keamanan (Audit Keamanan Desember 2026)
+
+- **Deskripsi & Tujuan:**
+  Audit menemukan beberapa celah di lapisan umum meski modul fungsional sudah kuat (KTP di disk privat, unggahan divalidasi dan gambar di-encode ulang, role dicocokkan eksak). Modul ini menutupnya. *Di luar proposal.*
+- **Yang diperbaiki:**
+  - **Dependensi:** `composer audit` melaporkan 31 advisory (Laravel 12.70.1 dan Symfony), termasuk "Sanctum guard dapat menyelesaikan user ber-ID terendah" dan beberapa bypass validasi. Diperbarui ke Laravel 12.76.0; `composer audit` kini bersih. Jalankan `composer audit` berkala.
+  - **Batas login berlapis** (`throttle:login`): 5/menit per email+IP, **20/menit per IP** (password spraying lintas email), dan **30/jam per email** (serangan terdistribusi). Sebelumnya hanya lapis pertama, jadi satu IP bebas mencoba satu password ke ribuan email.
+  - **Batas umum API** (`throttle:api`): 300/menit per akun atau per IP.
+  - **Proxy tepercaya** (`TRUSTED_PROXIES`, bawaan `127.0.0.1,::1`): Next.js meneruskan `/api/*`, sehingga tanpa ini Laravel melihat semua pengunjung sebagai satu IP dan semua pembatas per-IP salah sasaran. `X-Forwarded-For` hanya dipercaya dari proxy itu (tidak bisa dipalsukan klien biasa).
+  - **Header keamanan** di semua respons (`AmankanRespons`, global): `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, CSP terkunci untuk JSON, HSTS bila HTTPS, dan `Cache-Control: no-store, private` untuk semua yang bukan data publik (`cache.publik`).
+  - **Token pengurus pendek:** admin dan Super Admin 60 menit (`SANCTUM_EXPIRATION_STAF`), adopter tetap 12 jam. `POST /auth/perpanjang` memperpanjang selama token masih berlaku, tetapi sesi pengurus punya **batas mutlak 12 jam sejak login** (`SANCTUM_SESI_STAF_MAKS`, dibawa di kemampuan token `mulai:<epoch>`); lewat itu harus login (dan 2FA) lagi.
+- **Verifikasi dua langkah TOTP (opsional, admin dan Super Admin):**
+  - `GET /api/auth/2fa` (status), `POST /auth/2fa/siapkan` (password -> rahasia + URI otpauth untuk QR), `POST /auth/2fa/konfirmasi` (kode pertama -> 8 kode cadangan, ditampilkan sekali), `POST /auth/2fa/nonaktifkan` (password + kode), `POST /auth/2fa/verifikasi` (publik, langkah kedua login).
+  - Akun ber-2FA: `POST /auth/login` mengembalikan `perlu_2fa` + `tantangan` (tanpa token). Tantangan sekali pakai, berlaku 5 menit, hangus setelah 5 kode salah, dibatasi `throttle:verifikasi-2fa` (5/menit per tantangan, 20/menit per IP). Login memakai kode TOTP 6 digit atau kode cadangan.
+  - Penyimpanan: rahasia terenkripsi (`APP_KEY`), kode cadangan hanya hash HMAC, counter terakhir mencegah kode dipakai dua kali; tidak pernah muncul di respons API. RFC 6238 (SHA1, 6 digit, 30 detik, toleransi 1 langkah), tanpa pustaka luar; QR digambar di frontend.
+  - Pemulihan: `POST /api/superadmin/users/{id}/reset-2fa` (admin yang kehilangan perangkat; semua sesinya dikeluarkan) dan `php artisan akun:reset-2fa {email}` di server (Super Admin sendiri).
+  - `dua_langkah_aktif` ada di profil login/`me` dan di daftar akun Super Admin. Audit: `2FA_DIAKTIFKAN`, `2FA_DINONAKTIFKAN`, `LOGIN_2FA`, `LOGIN_2FA_GAGAL`, `RESET_2FA`, `RESET_2FA_CLI`.
+- **Kriteria Keberhasilan (Acceptance Criteria):**
+  - [x] `composer audit` bersih.
+  - [x] Password spraying dan serangan terdistribusi tertahan 429; akun lain tidak ikut terkunci.
+  - [x] IP asli terbaca dari proxy tepercaya dan tidak bisa dipalsukan klien biasa.
+  - [x] Semua respons (termasuk 404) membawa header keamanan; data pribadi tidak boleh di-cache.
+  - [x] Token pengurus 60 menit dengan batas mutlak sesi 12 jam; token adopter tidak berubah.
+  - [x] Password benar tanpa kode 2FA tidak pernah menghasilkan token; kode tidak bisa dipakai ulang.
+- **Perlu dilakukan di server:** `php artisan migrate` (kolom 2FA di `users`), set `TRUSTED_PROXIES` bila Next.js tidak satu mesin dengan Laravel, dan **`APP_DEBUG=false`, `APP_ENV=production`** di produksi. Ganti `APP_KEY` akan membuat rahasia 2FA tidak terbaca (semua admin perlu mendaftar ulang).
+- **Tidak termasuk (disengaja):** 2FA wajib (dipilih opsional), pembatasan CORS (browser memanggil lewat rewrite Next.js, bukan langsung), pemantauan kata sandi bocor.
 
 ---
 

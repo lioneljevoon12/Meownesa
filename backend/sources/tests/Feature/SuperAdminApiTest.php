@@ -142,7 +142,7 @@ class SuperAdminApiTest extends TestCase
             ->assertJsonPath('meta.jumlah_per_role', ['superadmin' => 1, 'admin' => 3, 'adopter' => 1])
             ->assertJsonPath('meta.jumlah_per_status', ['aktif' => 3, 'nonaktif' => 1, 'menunggu_aktivasi' => 1]);
         $this->assertSame(
-            ['id_user', 'nama', 'email', 'role', 'role_label', 'status_akun', 'login_terakhir', 'dibuat_pada'],
+            ['id_user', 'nama', 'email', 'role', 'role_label', 'status_akun', 'dua_langkah_aktif', 'login_terakhir', 'dibuat_pada'],
             array_keys($semua->json('data.0')),
         );
         $this->assertStringNotContainsString('password', $semua->getContent());

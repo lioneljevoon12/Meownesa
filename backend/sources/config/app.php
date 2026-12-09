@@ -72,6 +72,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Proxy Tepercaya
+    |--------------------------------------------------------------------------
+    |
+    | Alamat proxy (dipisah koma) yang boleh mengirim X-Forwarded-For/Proto, misalnya server Next.js yang meneruskan
+    | /api/* atau reverse proxy di depan Laravel. Bawaan hanya mesin lokal. Jangan isi "*" kecuali Laravel hanya bisa
+    | dijangkau lewat proxy, karena header itu bisa dipalsukan untuk menghindari pembatas laju.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

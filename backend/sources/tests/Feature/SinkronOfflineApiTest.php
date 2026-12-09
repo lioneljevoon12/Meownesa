@@ -338,14 +338,14 @@ class SinkronOfflineApiTest extends TestCase
     {
         $user = $this->makeUser('admin', 'aktif', 'lapangan@uji.test');
         $lama = $this->tokenFor($user);
-        Carbon::setTestNow(Carbon::now()->addHours(10));          // hampir habis (masa berlaku 12 jam)
+        Carbon::setTestNow(Carbon::now()->addMinutes(50));        // hampir habis (token pengurus berumur 60 menit)
 
         $res = $this->postJson('/api/auth/perpanjang', [], $this->bearer($lama))->assertOk()
             ->assertJsonPath('data.token_type', 'Bearer')->assertJsonPath('data.user.email', 'lapangan@uji.test');
         $baru = $res->json('data.token');
 
         $this->assertNotSame($lama, $baru);
-        $this->assertSame(Carbon::now()->addMinutes(720)->utc()->format('Y-m-d\TH:i'), Carbon::parse($res->json('data.expires_at'))->utc()->format('Y-m-d\TH:i'));   // masa berlaku dimulai ulang
+        $this->assertSame(Carbon::now()->addMinutes(60)->utc()->format('Y-m-d\TH:i'), Carbon::parse($res->json('data.expires_at'))->utc()->format('Y-m-d\TH:i'));   // masa berlaku dimulai ulang
         $this->getJson('/api/auth/me', $this->bearer($lama))->assertStatus(401);                        // token lama tidak berlaku lagi
         $this->getJson('/api/auth/me', $this->bearer($baru))->assertOk()
             ->assertJsonPath('data.token_kedaluwarsa_pada', fn ($v) => $v !== null);

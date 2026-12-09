@@ -97,12 +97,14 @@
 
 - **Halaman:** `/masuk`, `/aktivasi`, `/lupa-password`, `/reset-password`, kerangka `/admin` (sidebar, bilah atas, navigasi per peran), `/admin/akun` (profil, ubah password, sesi aktif).
 - **API:** `POST /api/auth/login`, `/auth/aktivasi`, `/auth/lupa-password`, `/auth/reset-password`, `GET /api/auth/me`, `POST /api/auth/logout`, `/auth/perpanjang`, `PUT /api/auth/ubah-password`, `/auth/profil`, `GET /api/auth/sesi`, `POST /api/auth/keluar-semua-lain`.
-- **Keputusan yang harus diambil di milestone ini:** tempat menyimpan token (disarankan *cookie httpOnly* lewat rute server Next.js agar kebal pencurian lewat XSS, dibanding `localStorage`), serta perpanjangan token otomatis sebelum 12 jam.
+- **Keputusan yang harus diambil di milestone ini:** tempat menyimpan token (disarankan *cookie httpOnly* lewat rute server Next.js agar kebal pencurian lewat XSS, dibanding `localStorage`), serta perpanjangan token otomatis. **Berubah setelah audit keamanan (dev-backend-21):** token admin/superadmin kini berumur **60 menit** (adopter 12 jam) dan hanya bisa diperpanjang sampai 12 jam sejak login, jadi perpanjangan harus dijadwalkan beberapa menit sebelum kedaluwarsa dan sesi yang melewati batas diarahkan login ulang.
 - **Rujukan prototipe:** `components/admin-layout.js`, `src/admin/index.html`.
 - **Kriteria Keberhasilan:**
   - [ ] Rute `/admin/*` mengalihkan ke login bila belum masuk; 401 mengeluarkan pengguna dengan pesan jelas.
   - [ ] Menu hanya menampilkan fitur sesuai peran (admin, superadmin, adopter).
   - [ ] Pembatasan laju login (429) ditampilkan dengan sisa waktu tunggu.
+  - [ ] **Keamanan jalur staf:** tidak ada tautan ke `/masuk` atau `/admin` di halaman publik (footer sudah dicabut setelah audit; staf membuka alamatnya langsung), `/masuk` dan `/admin/*` sudah `noindex` lewat header di `next.config.ts`, dan token tidak disimpan di `localStorage`.
+  - [ ] **2FA TOTP opsional:** login menangani `perlu_2fa` (kolom kode 6 digit atau kode cadangan, pesan tantangan kedaluwarsa); `/admin/akun` memuat pengaturan 2FA (kode QR digambar di peramban dari `uri_otpauth`, tanpa layanan luar; kode cadangan tampil sekali dengan tombol salin/unduh; nonaktifkan butuh password dan kode). Super Admin mendapat tombol reset 2FA pada detail akun admin (M12).
 
 ### dev-frontend-05: Dashboard Admin & Notifikasi
 

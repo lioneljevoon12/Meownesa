@@ -4,17 +4,30 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Services\AuditLogger;
+use App\Services\SesiLoginService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken as SanctumToken;
 
 /**
  * Autentikasi API (MEOW-F-41, MEOW-NF-01, MEOW-NF-03).
- * Token Bearer via Laravel Sanctum; masa berlaku diatur SANCTUM_EXPIRATION (menit).
+ * Token Bearer via Laravel Sanctum. Umur token: SANCTUM_EXPIRATION untuk adopter, SANCTUM_EXPIRATION_STAF untuk
+ * pengurus (lihat SesiLoginService). Akun yang mengaktifkan verifikasi dua langkah mendapat tantangan setelah
+ * password benar dan baru menerima token di POST /api/auth/2fa/verifikasi.
  */
 class AuthController extends Controller
 {
+    /** Masa berlaku tantangan 2FA (menit) dan jumlah kode salah yang diizinkan per tantangan. */
+    public const TANTANGAN_MENIT = 5;
+    public const TANTANGAN_MAKS_GAGAL = 5;
+
+    public function __construct(private readonly SesiLoginService $sesi)
+    {
+    }
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -54,14 +67,31 @@ class AuthController extends Controller
             $user->forceFill(['password_hash' => $data['password']])->save();
         }
 
-        [$plain, $expiresAt] = $this->terbitkanToken($user, trim((string) ($data['perangkat'] ?? '')) ?: 'api');
+        $perangkat = trim((string) ($data['perangkat'] ?? '')) ?: 'api';
 
-        AuditLogger::record($user, 'LOGIN', 'users', $user->id_user);
+        // Faktor kedua: password benar belum cukup. Token baru terbit setelah kode TOTP/kode cadangan diverifikasi.
+        if ($user->duaLangkahAktif()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Masukkan kode verifikasi dua langkah.',
+                'data'    => ['perlu_2fa' => true, 'tantangan' => $this->bukaTantangan($user, $perangkat), 'berlaku_menit' => self::TANTANGAN_MENIT],
+            ]);
+        }
+
+        return $this->selesaikanLogin($user, $perangkat);
+    }
+
+    /** Terbitkan token dan catat login. Dipakai langsung oleh login biasa dan oleh verifikasi 2FA. */
+    public function selesaikanLogin(User $user, string $perangkat, string $aktivitas = 'LOGIN'): JsonResponse
+    {
+        [$plain, $kedaluwarsa] = $this->sesi->terbitkan($user, $perangkat);
+
+        AuditLogger::record($user, $aktivitas, 'users', $user->id_user);
 
         return response()->json([
             'success' => true,
             'message' => 'Login berhasil.',
-            'data'    => $this->tokenPayload($plain, $expiresAt, $user),
+            'data'    => $this->sesi->payload($plain, $kedaluwarsa, $user),
         ]);
     }
 
@@ -69,6 +99,7 @@ class AuthController extends Controller
      * Tukar token yang masih berlaku dengan token baru (masa berlaku dimulai ulang) dan cabut yang lama. Dipakai PWA
      * agar petugas lapangan yang aktif tidak perlu login ulang tiap beberapa jam. Token yang sudah kedaluwarsa tidak
      * bisa diperpanjang (harus login lagi); antrean tulis offline di HP tetap aman dan terkirim setelah login ulang.
+     * Sesi pengurus punya batas mutlak sejak login: lewat dari itu harus login (dan 2FA) lagi.
      */
     public function perpanjang(Request $request): JsonResponse
     {
@@ -79,7 +110,17 @@ class AuthController extends Controller
         }
 
         $lama = $user->currentAccessToken();
-        [$plain, $expiresAt] = $this->terbitkanToken($user, $lama instanceof SanctumToken ? $lama->name : 'api');
+        $mulai = $lama instanceof SanctumToken ? $this->sesi->mulaiSesi($lama) : now();
+
+        if ($this->sesi->pengurus($user) && ($batas = $this->sesi->batasMutlak($mulai)) && $batas->isPast()) {
+            if ($lama instanceof SanctumToken) {
+                $lama->delete();
+            }
+
+            return response()->json(['success' => false, 'message' => 'Sesi sudah mencapai batas waktu. Silakan login kembali.'], 401);
+        }
+
+        [$plain, $kedaluwarsa] = $this->sesi->terbitkan($user, $lama instanceof SanctumToken ? $lama->name : 'api', $mulai);
 
         if ($lama instanceof SanctumToken) {
             $lama->delete();
@@ -88,7 +129,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Token diperpanjang.',
-            'data'    => $this->tokenPayload($plain, $expiresAt, $user),
+            'data'    => $this->sesi->payload($plain, $kedaluwarsa, $user),
         ]);
     }
 
@@ -121,42 +162,25 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $this->userPayload($user) + [
+            'data'    => $this->sesi->profil($user) + [
                 // Kapan token ini berakhir (null = tidak kedaluwarsa), supaya PWA tahu kapan perlu memperpanjang.
                 'token_kedaluwarsa_pada' => $token instanceof SanctumToken ? $token->expires_at?->toIso8601String() : null,
             ],
         ]);
     }
 
-    /** @return array{0: string, 1: \Carbon\Carbon|null} token mentah dan waktu kedaluwarsanya */
-    private function terbitkanToken(User $user, string $nama = 'api'): array
+    /** Simpan tantangan 2FA sekali pakai di cache (hanya hash-nya yang jadi kunci) dan kembalikan nilai mentahnya. */
+    private function bukaTantangan(User $user, string $perangkat): string
     {
-        $expiresAt = config('sanctum.expiration') ? now()->addMinutes((int) config('sanctum.expiration')) : null;
+        $tantangan = Str::random(48);
 
-        return [$user->createToken($nama, ['*'], $expiresAt)->plainTextToken, $expiresAt];
+        Cache::put(self::kunciTantangan($tantangan), ['id_user' => $user->id_user, 'perangkat' => $perangkat, 'gagal' => 0], now()->addMinutes(self::TANTANGAN_MENIT));
+
+        return $tantangan;
     }
 
-    /** @return array<string, mixed> */
-    private function tokenPayload(string $plain, ?\Carbon\Carbon $expiresAt, User $user): array
+    public static function kunciTantangan(string $tantangan): string
     {
-        return [
-            'token'      => $plain,
-            'token_type' => 'Bearer',
-            'expires_at' => $expiresAt?->toIso8601String(),
-            'user'       => $this->userPayload($user),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function userPayload(User $user): array
-    {
-        return [
-            'id_user'     => $user->id_user,
-            'nama'        => $user->nama,
-            'email'       => $user->email,
-            'role'        => $user->role,
-            'status_akun' => $user->status_akun,
-            'akses'       => $user->akses(),
-        ];
+        return '2fa:tantangan:'.hash('sha256', $tantangan);
     }
 }

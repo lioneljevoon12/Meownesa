@@ -56,13 +56,24 @@ class User extends Authenticatable
     protected $hidden = [
         'password_hash',
         'remember_token',
+        'totp_secret',
+        'totp_kode_cadangan',
     ];
 
     protected function casts(): array
     {
         return [
-            'password_hash' => 'hashed',
+            'password_hash'          => 'hashed',
+            'totp_secret'            => 'encrypted',
+            'totp_dikonfirmasi_pada' => 'datetime',
+            'totp_kode_cadangan'     => 'array',
         ];
+    }
+
+    /** Verifikasi dua langkah sudah didaftarkan dan dikonfirmasi (rahasia yang belum dikonfirmasi tidak dihitung). */
+    public function duaLangkahAktif(): bool
+    {
+        return $this->totp_secret !== null && $this->totp_dikonfirmasi_pada !== null;
     }
 
     /**

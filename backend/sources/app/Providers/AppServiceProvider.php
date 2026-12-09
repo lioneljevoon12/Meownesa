@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -27,8 +29,30 @@ class AppServiceProvider extends ServiceProvider
         // salah bentuk tetap sampai ke validasi (422) alih-alih membuat pembatas melempar galat (500).
         $kunciEmailIp = fn (Request $request) => Str::lower(is_string($request->input('email')) ? $request->input('email') : '').'|'.$request->ip();
 
-        // Batasi percobaan login: 5x/menit per kombinasi email + IP (cegah brute force).
-        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($kunciEmailIp($request)));
+        // Percobaan login, tiga lapis: 5x/menit per email+IP (brute force satu akun), 20x/menit per IP (password
+        // spraying lintas email dari satu sumber), dan 30x/jam per email (serangan terdistribusi ke satu akun).
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(5)->by('lp:'.$kunciEmailIp($request)),
+            Limit::perMinute(20)->by('li:'.$request->ip()),
+            Limit::perHour(30)->by('le:'.Str::lower(is_string($request->input('email')) ? $request->input('email') : '')),
+        ]);
+
+        // Langkah kedua login (kode 2FA): per tantangan (cegah menebak 6 digit) dan per IP.
+        RateLimiter::for('verifikasi-2fa', fn (Request $request) => [
+            Limit::perMinute(5)->by('t:'.hash('sha256', is_string($request->input('tantangan')) ? $request->input('tantangan') : '')),
+            Limit::perMinute(20)->by('i:'.$request->ip()),
+        ]);
+
+        // Batas umum seluruh API: longgar untuk pemakaian normal (termasuk jaringan kampus yang berbagi satu IP),
+        // tetapi menahan pemindaian dan banjir permintaan. Pengguna masuk dihitung per akun, tamu per IP.
+        RateLimiter::for('api', fn (Request $request) => $request->user()
+            ? Limit::perMinute(300)->by('u:'.$request->user()->getAuthIdentifier())
+            : Limit::perMinute(300)->by('g:'.$request->ip()));
+
+        // Percayai proxy (Next.js yang meneruskan /api/*) agar IP asli pengunjung terbaca untuk semua pembatas di atas.
+        // Tanpa ini semua pengunjung tampak berasal dari satu IP: pembatas per-IP menjadi tidak adil atau tidak berguna.
+        TrustProxies::at(array_values(array_filter(array_map('trim', explode(',', (string) config('app.trusted_proxies'))))));
+        TrustProxies::withHeaders(SymfonyRequest::HEADER_X_FORWARDED_FOR | SymfonyRequest::HEADER_X_FORWARDED_PROTO);
 
         // Formulir adopsi publik (tanpa akun): batasi per IP agar tidak dibanjiri pengajuan palsu.
         // Cukup longgar untuk jaringan kampus yang berbagi satu IP; duplikat per pelamar dicegah di aplikasi.

@@ -53,6 +53,10 @@ return [
     // Masa berlaku token dalam menit (default 12 jam). Token kedaluwarsa otomatis ditolak.
     'expiration' => (int) env('SANCTUM_EXPIRATION', 720),
 
+    // Pengurus (admin dan Super Admin): token berumur pendek (menit) dan batas mutlak sesi sejak login (menit; 0 = tanpa batas).
+    'expiration_staf' => (int) env('SANCTUM_EXPIRATION_STAF', 60),
+    'sesi_staf_maks'  => (int) env('SANCTUM_SESI_STAF_MAKS', 720),
+
     /*
     |--------------------------------------------------------------------------
     | Token Prefix

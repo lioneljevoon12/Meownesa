@@ -12,6 +12,7 @@ use App\Models\AuditLog;
 use App\Models\Notifikasi;
 use App\Models\User;
 use App\Services\AkunPengurusService;
+use App\Services\DuaLangkahService;
 use App\Services\PengirimanNotifikasiService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -202,6 +203,31 @@ class SuperAdminController extends Controller
                 ? 'Sesi login dicabut dan tautan atur password baru dikirim ke emailnya.'
                 : 'Sesi login dicabut, tetapi email gagal dikirim. Coba reset lagi beberapa saat lagi.',
             'data'    => (new UserAkunResource($user->refresh()))->resolve() + ['undangan' => $this->ringkasUndangan($undangan)],
+        ]);
+    }
+
+    /**
+     * Matikan verifikasi dua langkah akun admin yang kehilangan perangkat autentikatornya dan keluarkan semua
+     * sesinya. Setelah itu admin login dengan password saja dan dapat mendaftarkan 2FA ulang.
+     */
+    public function reset2fa(int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        if ($tolak = $this->tolakBukanAdmin($user)) {
+            return $tolak;
+        }
+        if (! $user->duaLangkahAktif()) {
+            return $this->tolak('Verifikasi dua langkah akun ini tidak aktif.');
+        }
+
+        app(DuaLangkahService::class)->nonaktifkan($user);
+        $user->tokens()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Verifikasi dua langkah direset dan semua sesi loginnya dikeluarkan.',
+            'data'    => (new UserAkunResource($user->refresh()))->resolve(),
         ]);
     }
 

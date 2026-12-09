@@ -10,6 +10,7 @@ use App\Http\Controllers\BastController;
 use App\Http\Controllers\CatatanPengajuanController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DuaLangkahController;
 use App\Http\Controllers\FotoKucingController;
 use App\Http\Controllers\InfoPublikController;
 use App\Http\Controllers\KampusController;
@@ -54,8 +55,18 @@ Route::prefix('auth')->group(function () {
     // dev-backend-16: lupa/reset password mandiri lewat email (publik; respons tidak membocorkan email terdaftar)
     Route::post('lupa-password', [LupaPasswordController::class, 'minta'])->middleware('throttle:lupa-password');
     Route::post('reset-password', [LupaPasswordController::class, 'reset'])->middleware('throttle:login');
+    // Langkah kedua login bagi akun yang mengaktifkan verifikasi dua langkah (publik; tantangan didapat dari /auth/login).
+    Route::post('2fa/verifikasi', [DuaLangkahController::class, 'verifikasi'])->middleware('throttle:verifikasi-2fa');
 
     Route::middleware('auth:sanctum')->group(function () {
+        // Verifikasi dua langkah (TOTP) opsional untuk pengurus: pendaftaran, konfirmasi, penonaktifan.
+        Route::middleware('role:admin,superadmin')->prefix('2fa')->group(function () {
+            Route::get('/', [DuaLangkahController::class, 'status']);
+            Route::post('siapkan', [DuaLangkahController::class, 'siapkan'])->middleware('throttle:ubah-password');
+            Route::post('konfirmasi', [DuaLangkahController::class, 'konfirmasi'])->middleware('throttle:ubah-password');
+            Route::post('nonaktifkan', [DuaLangkahController::class, 'nonaktifkan'])->middleware('throttle:ubah-password');
+        });
+
         Route::post('logout', [AuthController::class, 'logout']);
         Route::get('me', [AuthController::class, 'me']);
         // dev-backend-15: tukar token yang masih berlaku dengan yang baru (PWA/HP lapangan).
@@ -234,6 +245,8 @@ Route::prefix('superadmin')->middleware(['auth:sanctum', 'role:superadmin'])->gr
     Route::put('users/{id}', [SuperAdminController::class, 'update'])->whereNumber('id')->middleware('audit:users');
     Route::put('users/{id}/status', [SuperAdminController::class, 'ubahStatus'])->whereNumber('id')->middleware('audit:users,UBAH_STATUS');
     Route::post('users/{id}/reset-password', [SuperAdminController::class, 'resetPassword'])->whereNumber('id')->middleware('audit:users,RESET_PASSWORD');
+    // Admin kehilangan perangkat autentikator: matikan 2FA-nya dan keluarkan semua sesinya.
+    Route::post('users/{id}/reset-2fa', [SuperAdminController::class, 'reset2fa'])->whereNumber('id')->middleware('audit:users,RESET_2FA');
 
     // Audit log: HANYA baca (tidak ada rute ubah/hapus).
     Route::get('audit-logs/opsi', [AuditLogController::class, 'opsi']);
