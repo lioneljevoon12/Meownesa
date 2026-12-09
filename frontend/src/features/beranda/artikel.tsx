@@ -1,6 +1,7 @@
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { get } from '@/lib/api';
+import { ringkasanBersih } from '@/features/artikel/helpers';
 
 interface ArtikelRingkas {
   id_artikel: number;
@@ -64,7 +65,7 @@ export function ArtikelBeranda({ artikel }: { artikel: ArtikelRingkas[] }) {
                 <div>
                   {tanggal(a.tanggal_diterbitkan) && <span className="text-[11px] text-ink-muted">{tanggal(a.tanggal_diterbitkan)}</span>}
                   <h3 className="mt-1.5 font-display text-lg font-bold leading-snug text-ink transition group-hover:text-magenta">{a.judul}</h3>
-                  {a.ringkasan && <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-muted">{a.ringkasan}</p>}
+                  {ringkasanBersih(a.ringkasan) && <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-muted">{ringkasanBersih(a.ringkasan)}</p>}
                 </div>
                 <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-magenta">Baca Selengkapnya →</span>
               </div>

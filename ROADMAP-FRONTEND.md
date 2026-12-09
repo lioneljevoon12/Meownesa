@@ -14,7 +14,7 @@
 | **dev-frontend-00** | Fondasi: Scaffold Next.js, Tema dari Prototipe, Klien API, Layout Publik | Prototipe (design-system), Bab 2.7 | ✅ **SELESAI** |
 | **dev-frontend-01** | Beranda, Katalog Kucing, Detail Kucing, & Peta Persebaran | MEOW-F-01 s/d 06, F-38 s/d 40 | ✅ **SELESAI** |
 | **dev-frontend-02** | Pengajuan Adopsi Publik (Formulir + Lampiran) & Pelacakan Status | MEOW-F-13 s/d 18, BR-03/04/14 | ✅ **SELESAI** |
-| **dev-frontend-03** | Artikel & Edukasi, Informasi Donasi & Pelaporan | MEOW-F-34 s/d 37 | ⏳ Belum |
+| **dev-frontend-03** | Artikel & Edukasi, Informasi Donasi & Pelaporan | MEOW-F-34 s/d 37 | ✅ **SELESAI** |
 | **dev-frontend-04** | Autentikasi & Kerangka Panel Admin (Login, Aktivasi, Lupa/Reset Password, Sesi) | MEOW-F-41 s/d 44, NF-01 s/d 03 | ⏳ Belum |
 | **dev-frontend-05** | Dashboard Admin & Notifikasi | MEOW-F-38, F-40, F-30 s/d 33 | ⏳ Belum |
 | **dev-frontend-06** | Manajemen Data Kucing (CRUD, Galeri Foto, Penandaan Status) | MEOW-F-01 s/d 06 (sisi admin) | ⏳ Belum |
@@ -90,7 +90,8 @@
 - **API:** `GET /api/artikel`, `/artikel/featured`, `/artikel/kategori`, `/artikel/{slug}`, `GET /api/info-publik`.
 - **Rujukan prototipe:** `src/cms-blog-awarness/*`, `src/donation/index.html`.
 - **Catatan:** strip "Artikel terbaru" dan kampanye kalung sudah ada di beranda sejak dev-frontend-01; halaman `/artikel/[slug]` yang ditautkan darinya dibangun di sini.
-- **Kriteria Keberhasilan:** [ ] Markdown dirender tanpa HTML mentah. [ ] Metadata SEO per artikel (judul, deskripsi, gambar OG). [ ] Informasi donasi dan pelaporan tampil dari data backend, bukan ditulis tetap.
+- **Kriteria Keberhasilan:** [x] Markdown dirender tanpa HTML mentah. [x] Metadata SEO per artikel (judul, deskripsi, gambar OG). [x] Informasi donasi dan pelaporan tampil dari data backend, bukan ditulis tetap.
+- **Catatan implementasi:** `/artikel` (berita utama dari `artikel/featured`, pil kategori dengan jumlah dari `artikel/kategori`, pencarian `?q=`, paginasi; semua di URL dan dirender di server), `/artikel/[slug]` (sampul dengan lightbox, isi Markdown, tombol salin tautan, panel Jaga Satwa, rekomendasi ssekategori) dan `/donasi` (rekening dengan tombol salin, QRIS, alur penyaluran, catatan sistem, lalu bagian pelaporan `#lapor`). Penyaji Markdown dibuat sendiri (`features/artikel/markdown.tsx`, tanpa dependensi baru): hanya node React sehingga tag HTML tampil sebagai teks, tautan dibatasi `http`/`https`/`mailto`/internal, gambar di dalam isi tidak dirender, dan baris baru dipertahankan agar teks polos tetap rapi. Ringkasan dari backend berupa potongan isi mentah, jadi sintaks Markdown dibersihkan di frontend (`ringkasanBersih`), juga untuk strip artikel di beranda. Berbeda dari prototipe karena backend tidak menyimpannya: penulis dan nama tim memakai teks tetap "Tim Jaga Satwa UNESA", waktu baca dihitung dari isi (200 kata/menit), galeri "Dokumentasi Terkait" dan keterangan sampul tidak ada, banner darurat "kucing hilang" tidak ada, kategori memakai lima kategori backend, dan rekening e-wallet GoPay/ShopeePay prototipe tidak ada (hanya satu rekening bank dan QRIS dari `info-publik`; bagian yang belum diisi admin menampilkan pesan, bukan nomor palsu). Slug `featured` dan `kategori` dicadangkan backend untuk endpoint daftar sehingga dijawab 404 di frontend.
 
 ### dev-frontend-04: Autentikasi & Kerangka Panel Admin
 
