@@ -106,6 +106,8 @@ class NotifikasiPengajuanService
 
     private function tautan(PengajuanAdopsi $p): string
     {
-        return rtrim((string) config('app.frontend_url'), '/').'/adopsi/tracking/'.$p->kode_tracking;
+        // Halaman pelacakan frontend membaca nomor dan kode dari hash (#): bagian hash tidak pernah dikirim browser ke
+        // server, jadi kode tracking tidak masuk log akses. Keduanya wajib karena tarik pengajuan membutuhkan nomor.
+        return rtrim((string) config('app.frontend_url'), '/').'/adopsi/lacak#nomor='.rawurlencode($p->nomor_pengajuan).'&kode='.rawurlencode($p->kode_tracking);
     }
 }

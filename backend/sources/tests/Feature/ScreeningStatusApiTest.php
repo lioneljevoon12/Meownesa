@@ -280,7 +280,9 @@ class ScreeningStatusApiTest extends TestCase
             $this->assertStringContainsString($p->kode_tracking, $n->isi_pesan);
             $this->assertStringContainsString($p->nomor_pengajuan, $n->isi_pesan);
             $this->assertStringContainsString('Dewi', $n->isi_pesan);
-            $this->assertStringContainsString(rtrim(config('app.frontend_url'), '/').'/adopsi/tracking/'.$p->kode_tracking, $n->isi_pesan);
+            // Tautan menuju halaman pelacakan frontend; nomor dan kode di hash (tidak terkirim ke server).
+            $this->assertStringContainsString(rtrim(config('app.frontend_url'), '/').'/adopsi/lacak#nomor='.rawurlencode($p->nomor_pengajuan).'&kode='.rawurlencode($p->kode_tracking), $n->isi_pesan);
+            $this->assertStringNotContainsString('/adopsi/tracking/', $n->isi_pesan);
         }
     }
 
