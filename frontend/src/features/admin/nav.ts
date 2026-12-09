@@ -52,6 +52,7 @@ export interface JudulHalaman {
 
 /** Judul topbar dan breadcrumb per alamat (prototipe mengirimnya lewat atribut data-*). */
 export function judulUntuk(path: string): JudulHalaman {
+  if (path === '/admin/notifikasi') return { judul: 'Notifikasi & Pengingat', breadcrumb: 'Notifikasi' };
   const item = [...NAV].sort((a, b) => b.href.length - a.href.length).find((n) => path === n.href || path.startsWith(`${n.href}/`));
   if (!item) return { judul: 'Panel Admin', breadcrumb: 'Panel' };
   if (item.id === 'dashboard') return { judul: 'Dashboard Utama', breadcrumb: 'Dashboard' };

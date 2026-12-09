@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { LABEL_PERAN } from '@/lib/peran';
 import { useSesi } from '@/features/sesi/sesi-provider';
 import { judulUntuk, menuUntuk } from '../nav';
+import { LoncengNotifikasi } from './lonceng-notifikasi';
 
 const inisial = (nama: string) =>
   nama
@@ -147,6 +148,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Calendar className="h-3.5 w-3.5 text-magenta" aria-hidden />
               <span suppressHydrationWarning>{tanggal || ' '}</span>
             </div>
+            {profil.role === 'admin' && <LoncengNotifikasi />}
             <Link href="/" target="_blank" className="hidden items-center gap-1.5 rounded-xl bg-magenta px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-magenta-dark md:flex">
               <Globe className="h-3.5 w-3.5" aria-hidden /> Web Publik
             </Link>
