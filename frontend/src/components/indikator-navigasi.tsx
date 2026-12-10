@@ -57,7 +57,8 @@ export function IndikatorNavigasi() {
     };
     const asli = history.pushState.bind(history);
     history.pushState = (...args: Parameters<History['pushState']>) => {
-      mulai();
+      // Next.js memanggil pushState di dalam useInsertionEffect, tempat setState dilarang: tunda sampai fase itu selesai.
+      setTimeout(mulai, 0);
       return asli(...args);
     };
     document.addEventListener('click', klik, true);
