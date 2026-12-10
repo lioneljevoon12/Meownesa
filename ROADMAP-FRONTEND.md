@@ -19,7 +19,7 @@
 | **dev-frontend-05** | Dashboard Admin & Notifikasi | MEOW-F-38, F-40, F-30 s/d 33 | ✅ **SELESAI** |
 | **dev-frontend-06** | Manajemen Data Kucing (CRUD, Galeri Foto, Penandaan Status) | MEOW-F-01 s/d 06 (sisi admin) | ✅ **SELESAI** |
 | **dev-frontend-07** | Antrean Adopsi Admin (Screening, Keputusan, Catatan, Serah Terima, BAST) | MEOW-F-19 s/d 24, BR-05 s/d 08 | ✅ **SELESAI** |
-| **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ⏳ Belum |
+| **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ✅ **SELESAI** |
 | **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ⏳ Belum |
 | **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ⏳ Belum |
 | **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ⏳ Belum |
@@ -136,7 +136,8 @@
 - **Halaman:** `/admin/feeding` (papan harian per lokasi, rekap mingguan/bulanan per lokasi dan per petugas), `/admin/kesehatan` (daftar jatuh tempo vaksin/obat, catat tindakan).
 - **API:** `GET/POST/PUT/DELETE /api/admin/feeding`, `/feeding/batch`, `/feeding/rekap`, `GET /admin/kesehatan/jatuh-tempo`, `/kucing/{id}/kesehatan`, `POST /kesehatan/batch`.
 - **Rujukan prototipe:** `src/admin/feeding.html`, `health.html`.
-- **Kriteria Keberhasilan:** [ ] Mencatat feeding semua titik dalam satu layar dengan sedikit ketukan (dioptimalkan untuk ponsel). [ ] Tindakan jatuh tempo diurut dari yang paling terlambat dan berwarna menurut status.
+- **Kriteria Keberhasilan:** [x] Mencatat feeding semua titik dalam satu layar dengan sedikit ketukan (dioptimalkan untuk ponsel). [x] Tindakan jatuh tempo diurut dari yang paling terlambat dan berwarna menurut status.
+- **Catatan implementasi:** `/admin/feeding` punya tiga tampilan di URL (`tampil=harian|matriks|rekap`). **Papan harian**: seluruh lokasi dikelompokkan per kampus dalam satu layar, satu ketukan per kucing (tombol 40px), tombol "Tuntaskan lokasi ini" dan "Tandai Semua Tuntas" memakai satu permintaan `feeding/batch`; mengetuk status yang aktif menghapus catatan. **Matriks bulanan**: baris tanggal, kolom kucing per lokasi seperti spreadsheet prototipe, lokasi sebagai tab di bawah. **Rekap**: mingguan/bulanan, per hari, per lokasi, per petugas. Pilihan status mengikuti aturan backend (Terjadwal hanya hari ini dan setelahnya, Tuntas/Belum hari ini dan sebelumnya); layar baru berubah setelah backend menyimpan, dan galat per baris ditampilkan. Setiap pengiriman membawa `client_uuid` agar percobaan ulang tidak menggandakan catatan. `/admin/kesehatan`: pengingat jatuh tempo (jendela 7 sampai 90 hari) berwarna menurut status (terlambat, hari ini, segera) dan urut dari yang paling terlambat; formulir catat tindakan untuk satu kucing atau banyak kucing sekaligus (batch, hasil per kucing, yang ditolak tidak membatalkan yang lain); tombol "Catat" di tiap baris mengisi formulir; riwayat per kucing (`?kucing=ID`) dengan hapus. **Tidak dibuat karena tidak ada di backend atau di luar M08:** tabel lintas-kucing semua rekam medis, kolom klinik/dokter dan status pemulihan dari prototipe (klinik cukup ditulis di catatan), Ekspor CSV dan Catat PIC Shift (ekspor ada di M11), ubah catatan kesehatan dan ubah catatan feeding selain status. **Belum diverifikasi:** unggah tindakan Sterilisasi (menyinkronkan status steril kucing), papan dengan ratusan kucing, perilaku di jaringan putus-sambung, dan mode offline PWA (`sync/pull`) tidak dikerjakan.
 
 ### dev-frontend-09: Pemantauan Pasca-Adopsi & Laporan Adopter
 
