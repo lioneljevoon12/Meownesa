@@ -7,6 +7,7 @@ export interface IsianArtikel {
   kategori: string;
   isi: string;
   slug?: string;
+  nama_penulis?: string | null;
   status_publikasi: StatusArtikel;
   is_featured: boolean;
   is_pinned: boolean;
@@ -23,3 +24,15 @@ export function unggahThumbnail(id: number, berkas: File) {
   return api<ArtikelAdminDetail>(`admin/artikel/${id}/thumbnail`, { method: 'POST', form, sesi: true }).then((r) => r.data);
 }
 export const hapusThumbnail = (id: number) => hapus<ArtikelAdminDetail>(`admin/artikel/${id}/thumbnail`, undefined, { sesi: true });
+
+/** Galeri foto dokumentasi: tiap pemanggilan mengembalikan artikel lengkap dengan galeri terbarunya. */
+export function tambahFoto(id: number, berkas: File, keterangan: string) {
+  const form = new FormData();
+  form.set('foto', berkas);
+  if (keterangan.trim()) form.set('keterangan', keterangan.trim());
+  return api<ArtikelAdminDetail>(`admin/artikel/${id}/foto`, { method: 'POST', form, sesi: true }).then((r) => r.data);
+}
+export const ubahKeteranganFoto = (id: number, idFoto: number, keterangan: string) =>
+  put<ArtikelAdminDetail>(`admin/artikel/${id}/foto/${idFoto}`, { keterangan: keterangan.trim() }, { sesi: true }).then((r) => r.data);
+export const hapusFoto = (id: number, idFoto: number) => hapus<ArtikelAdminDetail>(`admin/artikel/${id}/foto/${idFoto}`, undefined, { sesi: true }).then((r) => r.data);
+export const urutkanFoto = (id: number, urutan: number[]) => put<ArtikelAdminDetail>(`admin/artikel/${id}/urutan-foto`, { urutan }, { sesi: true }).then((r) => r.data);

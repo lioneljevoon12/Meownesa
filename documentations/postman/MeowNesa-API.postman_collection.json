@@ -140,6 +140,10 @@
       "value": ""
     },
     {
+      "key": "id_artikel_foto",
+      "value": ""
+    },
+    {
       "key": "slug_artikel_cms",
       "value": ""
     },
@@ -6462,6 +6466,195 @@
               ]
             },
             "description": "Buka tab Body, pada baris \"thumbnail\" klik Select Files lalu pilih JPG/PNG/WebP (maks 5 MB, min 200x200 px). Hasilnya di-encode ulang menjadi JPEG dan metadata GPS dibuang. 422 bila belum memilih file."
+          }
+        },
+        {
+          "name": "Galeri: tambah foto (pilih file di Body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 atau 422\", function () { pm.expect([201, 422]).to.include(pm.response.code); });",
+                  "var j = null; try { j = pm.response.json(); } catch (e) {}",
+                  "if (j && j.data && j.data.galeri && j.data.galeri.length) { pm.collectionVariables.set(\"id_artikel_foto\", j.data.galeri[j.data.galeri.length - 1].id_artikel_foto); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/artikel/{{id_artikel_cms}}/foto",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "artikel",
+                "{{id_artikel_cms}}",
+                "foto"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "foto",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "keterangan",
+                  "value": "Petugas memberi makan",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Buka tab Body, pada baris \"foto\" klik Select Files lalu pilih JPG/PNG/WebP (maks 5 MB, min 200x200 px). \"keterangan\" opsional (maks 200 karakter). Maksimal 12 foto per artikel; foto baru masuk paling belakang. Respons memuat artikel lengkap dengan galeri berurutan."
+          }
+        },
+        {
+          "name": "Galeri: ubah keterangan foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/artikel/{{id_artikel_cms}}/foto/{{id_artikel_foto}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "artikel",
+                "{{id_artikel_cms}}",
+                "foto",
+                "{{id_artikel_foto}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"keterangan\": \"Keterangan baru (kosongkan untuk menghapus)\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Isi variabel id_artikel_foto dari respons tambah foto (data.galeri[].id_artikel_foto). Foto milik artikel lain dijawab 404."
+          }
+        },
+        {
+          "name": "Galeri: susun ulang urutan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/artikel/{{id_artikel_cms}}/urutan-foto",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "artikel",
+                "{{id_artikel_cms}}",
+                "urutan-foto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"urutan\": [2, 1]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Daftar id foto sesuai urutan baru. Harus memuat semua foto artikel itu, masing-masing sekali; selain itu 422."
+          }
+        },
+        {
+          "name": "Galeri: hapus foto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/artikel/{{id_artikel_cms}}/foto/{{id_artikel_foto}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "artikel",
+                "{{id_artikel_cms}}",
+                "foto",
+                "{{id_artikel_foto}}"
+              ]
+            },
+            "description": "Menghapus baris galeri sekaligus berkas fotonya."
           }
         },
         {

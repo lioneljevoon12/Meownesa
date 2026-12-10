@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Artikel extends Model
@@ -29,6 +30,9 @@ class Artikel extends Model
     /** Slug yang bentrok dengan rute statis /api/artikel/{featured,kategori}. */
     public const SLUG_TERCADANG = ['featured', 'kategori'];
 
+    /** Batas foto dalam satu galeri artikel. */
+    public const MAKS_FOTO_GALERI = 12;
+
     protected $table = 'artikel';
     protected $primaryKey = 'id_artikel';
 
@@ -37,6 +41,7 @@ class Artikel extends Model
         'judul',
         'slug',
         'kategori',
+        'nama_penulis',
         'isi',
         'thumbnail_url',
         'status_publikasi',
@@ -56,6 +61,12 @@ class Artikel extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_user', 'id_user');
+    }
+
+    /** Foto galeri berurutan (urutan kecil dulu). */
+    public function foto(): HasMany
+    {
+        return $this->hasMany(ArtikelFoto::class, 'id_artikel', 'id_artikel')->orderBy('urutan')->orderBy('id_artikel_foto');
     }
 
     /** Hanya yang terbit; satu-satunya yang boleh dilihat publik. */

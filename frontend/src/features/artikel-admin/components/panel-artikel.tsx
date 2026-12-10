@@ -1,6 +1,6 @@
 'use client';
 
-import { BookOpen, ExternalLink, FileText, Pencil, PenTool, Star, Trash2 } from 'lucide-react';
+import { BookOpen, ExternalLink, FileText, Images, Pencil, PenTool, Star, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useState } from 'react';
@@ -81,6 +81,7 @@ export function PanelArtikel({ daftar, tengah, kosong, bawah }: Props) {
                   <th scope="col" className="px-4 py-3.5">Kategori</th>
                   <th scope="col" className="px-4 py-3.5">Tanggal</th>
                   <th scope="col" className="px-4 py-3.5">Penulis</th>
+                  <th scope="col" className="px-4 py-3.5 text-center">Galeri</th>
                   <th scope="col" className="px-4 py-3.5">Status</th>
                   <th scope="col" className="px-4 py-3.5 text-right"><span className="sr-only">Aksi</span></th>
                 </tr>
@@ -115,7 +116,12 @@ export function PanelArtikel({ daftar, tengah, kosong, bawah }: Props) {
                         <span className="block font-semibold text-ink">{tanggal ? tanggalPanjang(tanggal) : '-'}</span>
                         <span className="text-[11px] text-ink-muted">{a.tanggal_diterbitkan ? 'Terbit' : 'Dibuat'}</span>
                       </td>
-                      <td className="px-4 py-3.5 text-ink-light">{a.penulis?.nama ?? 'Tidak tercatat'}</td>
+                      <td className="px-4 py-3.5 text-ink-light">{a.nama_penulis ?? a.penulis?.nama ?? 'Tidak tercatat'}</td>
+                      <td className="px-4 py-3.5 text-center">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-line bg-cream px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-ink" title={`${a.jumlah_foto} foto di galeri`}>
+                          <Images className="h-3 w-3 text-magenta" aria-hidden /> {a.jumlah_foto}
+                        </span>
+                      </td>
                       <td className="px-4 py-3.5"><span className={`inline-block rounded border px-2 py-0.5 text-[10px] font-bold ${KELAS_STATUS[a.status_publikasi]}`}>{NAMA_STATUS[a.status_publikasi]}</span></td>
                       <td className="px-4 py-3.5">
                         {hapusId === a.id_artikel ? (

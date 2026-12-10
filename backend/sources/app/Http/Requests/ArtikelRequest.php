@@ -29,7 +29,7 @@ abstract class ArtikelRequest extends FormRequest
     {
         $rapi = [];
 
-        foreach (['judul', 'slug'] as $kunci) {
+        foreach (['judul', 'slug', 'nama_penulis'] as $kunci) {
             if (is_string($this->input($kunci))) {
                 $rapi[$kunci] = trim($this->input($kunci));
             }
@@ -64,6 +64,7 @@ abstract class ArtikelRequest extends FormRequest
                 Rule::notIn(Artikel::SLUG_TERCADANG),
                 Rule::unique('artikel', 'slug')->ignore($this->idArtikel(), 'id_artikel'),
             ],
+            'nama_penulis'     => ['sometimes', 'nullable', 'string', 'max:100'],
             'status_publikasi' => ['sometimes', Rule::in($this->statusDiizinkan())],
             'is_featured'      => ['sometimes', 'boolean'],
             'is_pinned'        => ['sometimes', 'boolean'],
@@ -107,6 +108,6 @@ abstract class ArtikelRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return ['status_publikasi' => 'status publikasi', 'is_featured' => 'unggulan', 'is_pinned' => 'sematan'];
+        return ['status_publikasi' => 'status publikasi', 'nama_penulis' => 'nama penulis', 'is_featured' => 'unggulan', 'is_pinned' => 'sematan'];
     }
 }

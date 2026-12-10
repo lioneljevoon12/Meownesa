@@ -212,6 +212,11 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
         Route::delete('artikel/{id}', [ArtikelAdminController::class, 'destroy'])->whereNumber('id');
     });
     // Di luar grup audit di atas: bila bersarang, setiap aksi tercatat dua kali (CREATE/DELETE + nama khususnya).
+    // Galeri foto dokumentasi artikel: tambah, ubah keterangan, hapus, dan atur urutan.
+    Route::post('artikel/{id}/foto', [ArtikelAdminController::class, 'tambahFoto'])->whereNumber('id')->middleware('audit:artikel,TAMBAH_FOTO_GALERI');
+    Route::put('artikel/{id}/foto/{idFoto}', [ArtikelAdminController::class, 'ubahKeteranganFoto'])->whereNumber(['id', 'idFoto'])->middleware('audit:artikel,UBAH_FOTO_GALERI');
+    Route::delete('artikel/{id}/foto/{idFoto}', [ArtikelAdminController::class, 'hapusFoto'])->whereNumber(['id', 'idFoto'])->middleware('audit:artikel,HAPUS_FOTO_GALERI');
+    Route::put('artikel/{id}/urutan-foto', [ArtikelAdminController::class, 'urutkanFoto'])->whereNumber('id')->middleware('audit:artikel,URUTKAN_FOTO_GALERI');
     Route::post('artikel/{id}/thumbnail', [ArtikelAdminController::class, 'uploadThumbnail'])->whereNumber('id')->middleware('audit:artikel,UNGGAH_THUMBNAIL');
     Route::delete('artikel/{id}/thumbnail', [ArtikelAdminController::class, 'hapusThumbnail'])->whereNumber('id')->middleware('audit:artikel,HAPUS_THUMBNAIL');
 

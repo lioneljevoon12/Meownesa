@@ -74,11 +74,11 @@ class ArtikelService
     }
 
     /** Simpan thumbnail (JPEG hasil olahan), kembalikan path relatif terhadap folder public. */
-    public function simpanThumbnail(UploadedFile $berkas): string
+    public function simpanThumbnail(UploadedFile $berkas, string $awalan = 'thumb'): string
     {
         $jpeg = $this->gambar->keJpeg($berkas, self::MAKS_SISI);
 
-        $nama = 'thumb-'.Str::lower(Str::random(12)).'.jpg';
+        $nama = $awalan.'-'.Str::lower(Str::random(12)).'.jpg';
         Storage::disk(self::DISK)->put(self::FOLDER.'/'.$nama, $jpeg);
 
         return self::URL_PREFIX.$nama;

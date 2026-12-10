@@ -10,9 +10,20 @@ export interface ArtikelRingkas {
   tanggal_diterbitkan: string | null;
 }
 
+export interface FotoArtikel {
+  id_artikel_foto: number;
+  url: string;
+  keterangan: string | null;
+  urutan: number;
+}
+
 export interface ArtikelDetail extends ArtikelRingkas {
   /** Teks polos atau Markdown; tag HTML sudah dibuang backend saat disimpan. */
   isi: string;
+  /** Nama penulis/kontributor yang diisi admin; null = Tim Jaga Satwa UNESA. */
+  nama_penulis: string | null;
+  /** Foto dokumentasi, sudah berurutan. */
+  galeri: FotoArtikel[];
 }
 
 export interface KategoriArtikel {

@@ -440,6 +440,7 @@
   - `GET /api/info-publik` (Publik: rekening/QRIS donasi, tautan Google Form pelaporan, kontak resmi).
   - `GET /api/admin/artikel` (+ `/{id}`), `POST /api/admin/artikel`, `PUT /api/admin/artikel/{id}`, `DELETE /api/admin/artikel/{id}`.
   - `POST` / `DELETE /api/admin/artikel/{id}/thumbnail` (unggah/ganti/hapus thumbnail; `POST` artikel juga menerima `thumbnail` multipart).
+  - Galeri foto dokumentasi: `POST /api/admin/artikel/{id}/foto` (field `foto` + `keterangan` opsional), `PUT .../foto/{idFoto}` (ubah keterangan), `DELETE .../foto/{idFoto}`, `PUT .../urutan-foto` (`urutan`: daftar id). Detail publik dan admin memuat `galeri` berurutan; artikel punya kolom `nama_penulis` (opsional, tampil di web publik sebagai `nama_penulis`).
 - **Kriteria Keberhasilan (Acceptance Criteria):**  
   - [x] Publik hanya dapat melihat artikel dengan `status_publikasi = PUBLISHED`.
   - [x] Flag `is_featured` dan `is_pinned` berfungsi benar untuk menyaring artikel di landing page.
@@ -458,7 +459,8 @@
   - **Keamanan isi:** `isi` adalah teks polos/Markdown, SEMUA tag HTML (termasuk isi `<script>`/`<style>`) dibuang saat disimpan, jadi tidak ada XSS tersimpan apa pun cara frontend merendernya. Frontend sebaiknya merender sebagai Markdown, bukan HTML mentah.
   - **Thumbnail:** JPG/PNG/WebP maks 5 MB, di-encode ulang jadi JPEG maks 1280 px dengan metadata GPS dibuang (logika dibagi dengan foto kucing lewat `PengolahGambar`). Tersimpan publik di `public/images/artikel/upload/` (gitignore); berkas lama dihapus saat diganti; berkas bawaan seeder tidak pernah dihapus. Seeder kini memakai gambar nyata (`stop-kalung1.jpeg` dari prototipe); dua artikel lain belum punya gambar.
   - **Info donasi/pelaporan (BR-10, BR-11):** nilainya dari `.env` (`DONASI_*`, `LAPOR_FORM_URL`, `KONTAK_*`), bukan CMS, supaya akun admin yang bocor tidak bisa mengganti rekening donasi. Sistem hanya menampilkan; tidak ada transaksi dan form pelaporan tidak dibuat ulang. Nilai kosong menjadi `null` dan `donasi.tersedia = false`.
-  - Respons publik tidak memuat penulis maupun status internal; admin melihat nama penulis. Aksi tercatat di audit log (`artikel`, termasuk `UNGGAH_THUMBNAIL`/`HAPUS_THUMBNAIL`).
+  - **Galeri dan penulis (ditambah setelah dev-frontend-10):** tabel `artikel_foto` (urutan, keterangan, cascade saat artikel dihapus), maksimal 12 foto per artikel, aturan berkas sama dengan thumbnail (disimpan di `upload/` dengan awalan `foto-`). Urutan baru harus memuat tepat semua foto artikel itu. Hapus foto atau artikel ikut menghapus berkasnya. `nama_penulis` hanya nama tampilan yang diisi admin (maks 100); akun pembuat artikel tetap tidak dibuka ke publik (`penulis` tidak ada di respons publik). Migrasi `2026_12_10_000001_add_penulis_and_galeri_to_artikel.php`, tes `ArtikelGaleriApiTest` (13 tes). Audit: `TAMBAH_FOTO_GALERI`, `UBAH_FOTO_GALERI`, `HAPUS_FOTO_GALERI`, `URUTKAN_FOTO_GALERI`.
+  - Respons publik tidak memuat akun penulis maupun status internal; admin melihat akun penulis. Aksi tercatat di audit log (`artikel`, termasuk `UNGGAH_THUMBNAIL`/`HAPUS_THUMBNAIL`).
 
 ---
 

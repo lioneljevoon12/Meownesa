@@ -6,6 +6,10 @@ export const KATEGORI_ARTIKEL = ['Edukasi & Kampanye', 'Kesehatan Veteriner', 'P
 
 export const MAKS_ISI = 50000;
 export const PER_HALAMAN = 20;
+/** Batas foto dalam satu galeri (Artikel::MAKS_FOTO_GALERI di backend). */
+export const MAKS_FOTO_GALERI = 12;
+export const MAKS_KETERANGAN_FOTO = 200;
+export const MAKS_NAMA_PENULIS = 100;
 
 export interface ArtikelAdmin {
   id_artikel: number;
@@ -17,14 +21,26 @@ export interface ArtikelAdmin {
   is_pinned: boolean;
   thumbnail_url: string | null;
   ringkasan: string | null;
+  /** Nama penulis/kontributor yang tampil di web; null = Tim Jaga Satwa UNESA. */
+  nama_penulis: string | null;
+  /** Akun admin yang membuat artikel. */
   penulis: { id_user: number; nama: string } | null;
+  jumlah_foto: number;
   tanggal_dibuat: string | null;
   tanggal_diterbitkan: string | null;
   diperbarui_pada: string | null;
 }
 
+export interface FotoGaleri {
+  id_artikel_foto: number;
+  url: string;
+  keterangan: string | null;
+  urutan: number;
+}
+
 export interface ArtikelAdminDetail extends ArtikelAdmin {
   isi: string;
+  galeri: FotoGaleri[];
 }
 
 export interface MetaArtikelAdmin {

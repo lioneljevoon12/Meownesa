@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Instagram } from '@/components/icons';
 import { daftarArtikel, detailArtikel } from '@/features/artikel/api';
 import { SalinTautan } from '@/features/artikel/components/salin-tautan';
+import { GaleriArtikel } from '@/features/artikel/components/galeri-artikel';
 import { SampulZoom } from '@/features/artikel/components/sampul-zoom';
 import { menitBaca, ringkasanBersih, tanggalArtikel, warnaKategori } from '@/features/artikel/helpers';
 import { Markdown } from '@/features/artikel/markdown';
@@ -80,7 +81,7 @@ export default async function DetailArtikel({ params }: { params: Params }) {
             <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-4 text-xs font-medium text-ink-muted">
               <div className="flex items-center gap-2">
                 <Image src="/images/jagasatwa-logo.png" alt="" width={24} height={24} className="h-6 w-6 rounded-full border border-line bg-cream object-contain p-0.5 brightness-0" />
-                <span className="font-bold text-ink">Tim Jaga Satwa UNESA</span>
+                <span className="font-bold text-ink">{a.nama_penulis || 'Tim Jaga Satwa UNESA'}</span>
               </div>
               {tanggalArtikel(a.tanggal_diterbitkan) && (
                 <>
@@ -100,6 +101,8 @@ export default async function DetailArtikel({ params }: { params: Params }) {
           {a.thumbnail_url && <SampulZoom src={a.thumbnail_url} alt={`Sampul artikel: ${a.judul}`} />}
 
           <Markdown isi={a.isi} />
+
+          {a.galeri.length > 0 && <GaleriArtikel foto={a.galeri} judul={a.judul} />}
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
             <div className="flex items-center gap-2">

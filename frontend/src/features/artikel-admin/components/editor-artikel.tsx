@@ -8,8 +8,10 @@ import { ApiError } from '@/lib/api';
 import { Markdown } from '@/features/artikel/markdown';
 import { periksaFoto, ukuranFoto } from '@/features/kucing-admin/helpers';
 import { ambilArtikel, buatArtikel, hapusThumbnail, ubahArtikel, unggahThumbnail, type IsianArtikel } from '../aksi';
+import { dariServer, lepasPratinjau, terapkanGaleri, type ItemGaleri } from '../galeri';
 import { terapkanFormat, type FormatMd } from '../helpers';
-import { KATEGORI_ARTIKEL, MAKS_ISI, STATUS_ARTIKEL, type ArtikelAdminDetail, type StatusArtikel } from '../types';
+import { KATEGORI_ARTIKEL, MAKS_ISI, MAKS_NAMA_PENULIS, STATUS_ARTIKEL, type ArtikelAdminDetail, type StatusArtikel } from '../types';
+import { GaleriEditor } from './galeri-editor';
 
 interface Props {
   /** id artikel yang diubah; null = artikel baru. */
@@ -46,6 +48,7 @@ export function EditorArtikel({ id, tutup }: Props) {
   const [kategori, setKategori] = useState<string>(KATEGORI_ARTIKEL[0]);
   const [status, setStatus] = useState<StatusArtikel>('DRAFT');
   const [slug, setSlug] = useState('');
+  const [penulis, setPenulis] = useState('');
   const [unggulan, setUnggulan] = useState(false);
   const [sematan, setSematan] = useState(false);
   const [isi, setIsi] = useState('');
@@ -56,6 +59,12 @@ export function EditorArtikel({ id, tutup }: Props) {
   const [berkas, setBerkas] = useState<File | null>(null);
   const [galatBerkas, setGalatBerkas] = useState<string | null>(null);
   const pratinjauBerkas = useMemo(() => (berkas ? URL.createObjectURL(berkas) : null), [berkas]);
+
+  const [galeri, setGaleri] = useState<ItemGaleri[]>([]);
+  const [galeriDihapus, setGaleriDihapus] = useState<number[]>([]);
+  const [galatGaleri, setGalatGaleri] = useState<string | null>(null);
+  const galeriKini = useRef<ItemGaleri[]>([]);
+  galeriKini.current = galeri;
 
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<ApiError | null>(null);
@@ -71,11 +80,17 @@ export function EditorArtikel({ id, tutup }: Props) {
     [pratinjauBerkas],
   );
 
+  // Pratinjau foto baru adalah blob; lepaskan saat editor ditutup.
+  useEffect(() => () => galeriKini.current.forEach(lepasPratinjau), []);
+
   const isikan = useCallback((a: ArtikelAdminDetail) => {
     setJudul(a.judul);
     setKategori(a.kategori ?? KATEGORI_ARTIKEL[0]);
     setStatus(a.status_publikasi);
     setSlug(a.slug);
+    setPenulis(a.nama_penulis ?? '');
+    setGaleri(dariServer(a.galeri));
+    setGaleriDihapus([]);
     setUnggulan(a.is_featured);
     setSematan(a.is_pinned);
     setIsi(a.isi);
@@ -143,6 +158,7 @@ export function EditorArtikel({ id, tutup }: Props) {
     setGalat(null);
     setUmum(null);
     setGalatBerkas(null);
+    setGalatGaleri(null);
     setMemuat(true);
 
     const isian: IsianArtikel = {
@@ -150,6 +166,7 @@ export function EditorArtikel({ id, tutup }: Props) {
       kategori,
       isi,
       ...(slug.trim() ? { slug: slug.trim() } : {}),
+      nama_penulis: penulis.trim() || null,
       status_publikasi: status,
       is_featured: terbit && unggulan,
       is_pinned: terbit && sematan,
@@ -168,7 +185,9 @@ export function EditorArtikel({ id, tutup }: Props) {
       return;
     }
 
-    // Thumbnail memakai endpoint tersendiri. Bila gagal, artikel sudah tersimpan: editor tetap terbuka dan simpan berikutnya hanya mengubah artikel itu.
+    // Thumbnail dan galeri memakai endpoint tersendiri. Bila ada yang gagal, artikel sudah tersimpan: editor tetap terbuka
+    // dan simpan berikutnya hanya mengulang yang belum berhasil.
+    const gagal: string[] = [];
     try {
       if (berkas) {
         const a = await unggahThumbnail(tersimpan.id_artikel, berkas);
@@ -181,13 +200,24 @@ export function EditorArtikel({ id, tutup }: Props) {
       }
     } catch (er) {
       setGalatBerkas(er instanceof ApiError ? (er.field('thumbnail') ?? er.message) : 'Thumbnail gagal diunggah.');
-      setUmum('Artikel tersimpan, tetapi thumbnail gagal. Perbaiki berkasnya lalu simpan lagi.');
-      setMemuat(false);
-      router.refresh();
-      return;
+      gagal.push('thumbnail');
+    }
+
+    // Respons simpan memuat galeri terkini di server, jadi itu pegangan urutan yang benar, juga saat mengulang setelah gagal.
+    const g = await terapkanGaleri(tersimpan.id_artikel, galeri, galeriDihapus, tersimpan.galeri);
+    setGaleri(g.item);
+    setGaleriDihapus(g.dihapus);
+    if (g.galat) {
+      setGalatGaleri(g.galat);
+      gagal.push('galeri');
     }
 
     router.refresh();
+    if (gagal.length) {
+      setUmum(`Artikel tersimpan, tetapi ${gagal.join(' dan ')} gagal. Perbaiki lalu simpan lagi.`);
+      setMemuat(false);
+      return;
+    }
     tutup();
   }
 
@@ -300,9 +330,14 @@ export function EditorArtikel({ id, tutup }: Props) {
               </div>
             </div>
 
-            <Medan id="slug-artikel" label="Alamat artikel (slug)" galat={galat?.field('slug')} petunjuk="Opsional. Kosongkan agar dibuat dari judul. Huruf kecil, angka, dan tanda hubung.">
-              {(k, i) => <input id={i} type="text" value={slug} maxLength={200} onChange={(e) => setSlug(e.target.value)} placeholder="stop-lepas-kalung-kucing" className={`${k} px-3.5 font-mono`} />}
-            </Medan>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Medan id="penulis-artikel" label="Penulis / Kontributor" galat={galat?.field('nama_penulis')} petunjuk="Opsional. Kosongkan untuk menampilkan Tim Jaga Satwa UNESA.">
+                {(k, i) => <input id={i} type="text" value={penulis} maxLength={MAKS_NAMA_PENULIS} onChange={(e) => setPenulis(e.target.value)} placeholder="Mis. Divisi Edukasi Jaga Satwa UNESA" className={k} />}
+              </Medan>
+              <Medan id="slug-artikel" label="Alamat artikel (slug)" galat={galat?.field('slug')} petunjuk="Opsional. Kosongkan agar dibuat dari judul. Huruf kecil, angka, dan tanda hubung.">
+                {(k, i) => <input id={i} type="text" value={slug} maxLength={200} onChange={(e) => setSlug(e.target.value)} placeholder="stop-lepas-kalung-kucing" className={`${k} px-3.5 font-mono`} />}
+              </Medan>
+            </div>
 
             <div>
               <p className="mb-1.5 text-xs font-bold text-ink">Thumbnail</p>
@@ -338,6 +373,8 @@ export function EditorArtikel({ id, tutup }: Props) {
               </div>
               {(galatBerkas || galat?.field('thumbnail')) && <p role="alert" className="mt-1.5 text-[11px] font-semibold text-coral">{galatBerkas ?? galat?.field('thumbnail')}</p>}
             </div>
+
+            <GaleriEditor item={galeri} ubah={setGaleri} buang={(x) => setGaleriDihapus((d) => [...d, x])} galat={galatGaleri} setGalat={setGalatGaleri} nonaktif={memuat} />
 
             {umum && <KotakGalat>{umum}</KotakGalat>}
             <div className="flex items-center justify-end gap-2.5 border-t border-line pt-4">

@@ -26,6 +26,10 @@ class ArtikelAdminResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        if ($this->denganIsi) {
+            $this->resource->loadMissing('foto');   // jumlah_foto dan galeri memakai relasi yang sama
+        }
+
         // id_artikel harus kunci pertama: dipakai middleware audit sebagai id_data.
         return [
             'id_artikel'          => $this->id_artikel,
@@ -38,6 +42,9 @@ class ArtikelAdminResource extends JsonResource
             'thumbnail_url'       => $this->thumbnail_url ? asset($this->thumbnail_url) : null,
             'ringkasan'           => $this->ringkasan(),
             'isi'                 => $this->when($this->denganIsi, fn () => $this->isi),
+            'nama_penulis'        => $this->nama_penulis,
+            'jumlah_foto'         => $this->foto_count ?? ($this->relationLoaded('foto') ? $this->foto->count() : 0),
+            'galeri'              => $this->when($this->denganIsi, fn () => ArtikelDetailResource::galeri($this->resource)),
             'penulis'             => $this->author ? ['id_user' => $this->author->id_user, 'nama' => $this->author->nama] : null,
             'tanggal_dibuat'      => $this->tanggal_dibuat?->format('Y-m-d'),
             'tanggal_diterbitkan' => $this->tanggal_diterbitkan?->format('Y-m-d'),
