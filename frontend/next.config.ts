@@ -44,6 +44,9 @@ const headerKeamanan = [
 const config: NextConfig = {
   // Jangan membocorkan nama dan versi framework lewat header X-Powered-By.
   poweredByHeader: false,
+  // Metadata halaman dinamis (kucing, artikel) selalu ada di <head> untuk semua pengunjung. Bawaan Next.js menaruhnya di <body>
+  // (streaming) bagi peramban biasa; itu sah, tetapi pemeriksa SEO dan pratinjau tautan tertentu hanya membaca <head>.
+  htmlLimitedBots: /.*/,
   // Browser hanya bicara ke domain frontend; /api/* diteruskan ke Laravel (tanpa CORS).
   async rewrites() {
     return [

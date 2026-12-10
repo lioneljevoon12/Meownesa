@@ -21,7 +21,7 @@ export function Tentang({ instagramUrl, formUrl }: { instagramUrl?: string | nul
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
           <Image src="/images/jagasatwa-logo.png" alt="Logo Jaga Satwa UNESA" width={200} height={80} className="h-16 w-auto object-contain sm:h-20" />
 
-          <span className="rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-sun">Komunitas Peduli Satwa Kampus</span>
+          <span className="rounded-full bg-ink/40 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-sun">Komunitas Peduli Satwa Kampus</span>
 
           <h2 className="font-display text-3xl font-extrabold leading-tight sm:text-5xl">&quot;Hewan Sejahtera, Hidup Gembira&quot;</h2>
 

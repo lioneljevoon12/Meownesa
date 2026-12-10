@@ -23,7 +23,7 @@ export function menitBaca(isi: string): number {
 
 const WARNA: Record<string, string> = {
   'Edukasi & Kampanye': 'bg-magenta text-white',
-  'Kesehatan Veteriner': 'bg-emerald-600 text-white',
+  'Kesehatan Veteriner': 'bg-emerald-700 text-white',
   'Panduan Adopsi': 'bg-sun text-ink',
   'Informasi Kegiatan': 'bg-coral text-white',
   'Cerita Kucing': 'bg-purple-600 text-white',

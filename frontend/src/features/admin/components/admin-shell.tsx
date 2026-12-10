@@ -158,7 +158,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8 print:p-0">{children}</main>
+        <main id="konten" tabIndex={-1} className="flex-1 outline-none p-4 sm:p-8 print:p-0">{children}</main>
       </div>
     </div>
   );

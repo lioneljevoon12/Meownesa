@@ -73,7 +73,7 @@ function Baris({ n }: { n: Notifikasi }) {
             </Tombol>
           )}
           {wa && tautan && (
-            <a href={tautan} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-md transition hover:bg-emerald-700">
+            <a href={tautan} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white shadow-md transition hover:bg-emerald-800">
               <ExternalLink className="h-4 w-4" aria-hidden /> Buka WhatsApp
             </a>
           )}

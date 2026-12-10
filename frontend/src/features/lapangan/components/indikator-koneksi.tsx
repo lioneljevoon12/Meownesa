@@ -39,15 +39,15 @@ export function IndikatorKoneksi() {
   }
 
   return (
-    <Link
-      href="/admin/lapangan"
-      role="status"
-      aria-live="polite"
-      title="Mode lapangan: lihat catatan yang belum terkirim"
-      className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition hover:brightness-95 ${kelas}`}
-    >
-      <Ikon className={`h-3.5 w-3.5 flex-shrink-0 ${sedang && online && !perluMasuk ? 'animate-spin' : ''}`} aria-hidden />
-      <span className="max-w-[9rem] truncate sm:max-w-none">{teks}</span>
-    </Link>
+    <div role="status" aria-live="polite">
+      <Link
+        href="/admin/lapangan"
+        title="Mode lapangan: lihat catatan yang belum terkirim"
+        className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition hover:brightness-95 ${kelas}`}
+      >
+        <Ikon className={`h-3.5 w-3.5 flex-shrink-0 ${sedang && online && !perluMasuk ? 'animate-spin' : ''}`} aria-hidden />
+        <span className="max-w-[9rem] truncate sm:max-w-none">{teks}</span>
+      </Link>
+    </div>
   );
 }

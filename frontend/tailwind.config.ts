@@ -8,7 +8,7 @@ const config: Config = {
       colors: {
         magenta: { DEFAULT: '#B3184F', dark: '#7F0E38', light: '#E36D93', 50: '#FDF2F6', 100: '#FBE6ED', 200: '#F6CCD9', 900: '#4D0820' },
         sun: { DEFAULT: '#FFC53D', light: '#FFF0C7', dark: '#E5A61E' },
-        coral: { DEFAULT: '#E4572E', light: '#FCEBE6' },
+        coral: { DEFAULT: '#BC3F1A', light: '#FCEBE6' },
         cream: { DEFAULT: '#FBF6F1', light: '#FDFBF9', dark: '#F3E9E0' },
         ink: { DEFAULT: '#2B1220', light: '#543647', muted: '#7C5C6F' },
         line: { DEFAULT: '#F0DCE4', dark: '#E2C4D1' },

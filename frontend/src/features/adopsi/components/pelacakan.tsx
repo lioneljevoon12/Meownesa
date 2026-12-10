@@ -24,7 +24,7 @@ interface Tampilan {
 const TAMPILAN: Record<string, Tampilan> = {
   MENUNGGU: { lencana: 'bg-sun text-ink', Ikon: Clock, kotak: 'border-sun bg-sun/15 text-ink', judul: 'Pengajuan Menunggu Pemeriksaan' },
   SCREENING: { lencana: 'bg-sun text-ink', Ikon: Clock, kotak: 'border-sun bg-sun/15 text-ink', judul: 'Proses Verifikasi Berkas Sedang Berjalan' },
-  DISETUJUI: { lencana: 'bg-emerald-600 text-white', Ikon: CircleCheck, kotak: 'border-emerald-200 bg-emerald-50 text-emerald-900', judul: 'Selamat! Pengajuan Adopsi Anda Telah Disetujui' },
+  DISETUJUI: { lencana: 'bg-emerald-700 text-white', Ikon: CircleCheck, kotak: 'border-emerald-200 bg-emerald-50 text-emerald-900', judul: 'Selamat! Pengajuan Adopsi Anda Telah Disetujui' },
   SELESAI: { lencana: 'bg-magenta text-white', Ikon: HeartHandshake, kotak: 'border-purple-200 bg-purple-50 text-purple-900', judul: 'Serah Terima Selesai' },
   DITOLAK: { lencana: 'bg-coral text-white', Ikon: CircleX, kotak: 'border-coral/40 bg-coral-light text-ink', judul: 'Pengajuan Belum Dapat Disetujui' },
   DIBATALKAN: { lencana: 'bg-line-dark text-ink', Ikon: Ban, kotak: 'border-line-dark bg-cream-dark text-ink', judul: 'Pengajuan Telah Ditarik' },
@@ -239,7 +239,7 @@ function Hasil({ data, kontakUrl, kunci, onUbah, onMuatUlang }: { data: Pengajua
               const berjalan = i === sekarang && !selesai;
               const akhirGagal = gagal && berjalan;
               const kotak = selesai ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900' : akhirGagal ? 'border-coral bg-coral-light' : berjalan ? 'border-magenta bg-magenta-50 text-magenta-900 shadow-sm ring-2 ring-magenta/20' : 'border-line bg-cream/50 text-ink-muted';
-              const bulat = selesai ? 'bg-emerald-600 text-white' : akhirGagal ? 'bg-coral text-white' : berjalan ? 'bg-magenta text-white' : 'bg-line text-ink-muted';
+              const bulat = selesai ? 'bg-emerald-700 text-white' : akhirGagal ? 'bg-coral text-white' : berjalan ? 'bg-magenta text-white' : 'bg-line text-ink-muted';
               return (
                 <li key={s.judul} aria-current={berjalan ? 'step' : undefined} className={`flex flex-col justify-between gap-3 rounded-2xl border p-4 transition ${kotak}`}>
                   <div className="flex items-center justify-between">

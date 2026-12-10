@@ -11,12 +11,17 @@ type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
-  const k = await detailKucing(id).catch(() => null);
+  // Backend gagal menjawab (bukan 404): jangan menyebut "tidak ditemukan"; halaman sendiri menampilkan batas galat.
+  const k = await detailKucing(id).catch(() => undefined);
+  if (k === undefined) return {};
   if (!k) return { title: 'Kucing tidak ditemukan' };
+  const judul = `${k.nama_kucing} — Profil Informasi Kucing`;
+  const deskripsi = [k.status_label, k.jenis_kelamin, k.kelompok_usia, k.lokasi?.nama_lokasi].filter(Boolean).join(' · ');
   return {
-    title: `${k.nama_kucing} — Profil Informasi Kucing`,
-    description: [k.status_label, k.jenis_kelamin, k.kelompok_usia, k.lokasi?.nama_lokasi].filter(Boolean).join(' · '),
-    openGraph: k.foto_utama ? { images: [k.foto_utama] } : undefined,
+    title: judul,
+    description: deskripsi,
+    // openGraph halaman menggantikan (bukan menggabung) openGraph layout akar, jadi judul dan deskripsi diulang di sini.
+    openGraph: { type: 'website', title: judul, description: deskripsi, ...(k.foto_utama ? { images: [k.foto_utama] } : {}) },
   };
 }
 

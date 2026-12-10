@@ -39,7 +39,7 @@ function Langkah({ nomor, judul, children, akhir = false }: { nomor: number; jud
     <section className={akhir ? '' : 'border-b border-line pb-8'}>
       <div className="mb-4 flex items-center gap-3">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-magenta font-display text-xs font-bold text-white">{nomor}</span>
-        <h3 className="font-display text-xl font-bold text-ink">{judul}</h3>
+        <h2 className="font-display text-xl font-bold text-ink">{judul}</h2>
       </div>
       {children}
     </section>

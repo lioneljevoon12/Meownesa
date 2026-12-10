@@ -15,7 +15,7 @@ interface Props {
 }
 
 const WARNA: Record<StatusPemberian, string> = {
-  Tuntas: 'border-emerald-700 bg-emerald-600 text-white',
+  Tuntas: 'border-emerald-800 bg-emerald-700 text-white',
   Belum: 'border-coral bg-coral text-white',
   Terjadwal: 'border-sun-dark bg-sun text-ink',
 };

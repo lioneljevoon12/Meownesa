@@ -124,7 +124,7 @@ export function PanelPemantauan({ daftar, pilihan, filter, riwayatId, tengah, ko
                         </button>
                         <Link href={`${hrefPemantauan(filter, { riwayat: p.id_serah_terima })}#riwayat`} scroll aria-label={`Riwayat ${nama}`} className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-cream">Riwayat</Link>
                         {wa ? (
-                          <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp adopter ${nama}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700">
+                          <a href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WA: hubungi adopter ${nama}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-800">
                             <MessageCircle className="h-3.5 w-3.5" aria-hidden />
                             WA
                           </a>

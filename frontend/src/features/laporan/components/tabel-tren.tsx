@@ -7,7 +7,7 @@ const th = 'px-3 py-2 text-right';
 /** Semua metrik per bulan, terbaru di atas. Ikut tercetak sebagai lampiran data grafik. */
 export function TabelTren({ data, terpilih }: { data: TitikTren[]; terpilih: string }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line">
+    <div role="region" tabIndex={0} aria-label="Tabel tren bulanan (dapat digulir)" className="overflow-x-auto rounded-2xl border border-line">
       <table className="w-full min-w-[44rem] border-collapse text-xs">
         <thead>
           <tr className="border-b border-line bg-cream/70 text-[11px] font-bold text-ink-muted print:bg-white">

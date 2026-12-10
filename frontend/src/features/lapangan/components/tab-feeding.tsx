@@ -94,7 +94,7 @@ export function TabFeeding({ salinan, idUser }: Props) {
 
       {kelompok.map((g) => (
         <section key={g.nama} aria-label={g.nama} className="flex flex-col gap-3">
-          <h3 className="font-display text-sm font-extrabold text-ink">{g.nama}</h3>
+          <h2 className="font-display text-sm font-extrabold text-ink">{g.nama}</h2>
           {g.lokasi.map(({ lokasi: l, titik }) => {
             const belumTercatat = titik.filter((t) => nilaiTitik(t.target) === null).length;
             return (

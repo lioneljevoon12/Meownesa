@@ -26,7 +26,7 @@ export default function LayoutAuth({ children }: { children: React.ReactNode }) 
         </div>
       </header>
 
-      <main className="z-10 mx-auto flex w-full max-w-md flex-1 items-center justify-center p-4">{children}</main>
+      <main id="konten" tabIndex={-1} className="z-10 outline-none mx-auto flex w-full max-w-md flex-1 items-center justify-center p-4">{children}</main>
 
       <footer className="z-10 p-6 text-center text-xs text-ink-muted">
         <p>© 2026 MeowNesa × Jaga Satwa UNESA. Dikelola oleh Tim Relawan &amp; Divisi Informasi UNESA.</p>

@@ -17,7 +17,7 @@ function Angka({ label, nilai, catatan }: { label: string; nilai: React.ReactNod
     <div className="rounded-2xl border border-line bg-cream/50 p-4 print:bg-white">
       <dt className="text-[11px] font-semibold text-ink-muted">{label}</dt>
       <dd className="mt-1 font-display text-2xl font-extrabold tabular-nums text-ink">{nilai}</dd>
-      {catatan && <p className="mt-0.5 text-[10px] leading-snug text-ink-muted">{catatan}</p>}
+      {catatan && <dd className="mt-0.5 text-[10px] leading-snug text-ink-muted">{catatan}</dd>}
     </div>
   );
 }
@@ -68,7 +68,7 @@ export function LaporanBulananIsi({ l, berjalan, dicetak }: { l: LaporanBulanan;
         {f.per_lokasi.length === 0 ? (
           <p className="text-xs text-ink-muted">Belum ada catatan feeding di lokasi mana pun pada bulan ini.</p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line">
+          <div role="region" tabIndex={0} aria-label="Feeding per lokasi (dapat digulir)" className="overflow-x-auto rounded-2xl border border-line">
             <table className="w-full min-w-[30rem] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-cream/70 text-[11px] font-bold text-ink-muted print:bg-white">

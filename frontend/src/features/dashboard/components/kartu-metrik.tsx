@@ -30,7 +30,7 @@ function susun(m: StatistikDashboard['metrik']): Kartu[] {
       hover: 'hover:border-magenta/40',
       ikonKelas: 'bg-magenta-50 text-magenta border-magenta/15',
       ikon: 'kucing',
-      keteranganKelas: 'text-emerald-600',
+      keteranganKelas: 'text-emerald-700',
     },
     {
       label: 'Siap Adopsi',

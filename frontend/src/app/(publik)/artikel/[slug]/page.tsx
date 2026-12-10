@@ -16,7 +16,8 @@ type Params = Promise<{ slug: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const a = await detailArtikel(slug).catch(() => null);
+  const a = await detailArtikel(slug).catch(() => undefined);
+  if (a === undefined) return {};
   if (!a) return { title: 'Artikel tidak ditemukan' };
   const deskripsi = ringkasanBersih(a.ringkasan) ?? undefined;
   return {

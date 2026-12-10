@@ -108,7 +108,7 @@ export function TabKesehatan({ salinan, idUser }: Props) {
       </form>
 
       <aside className="rounded-2xl border border-line bg-white p-5 shadow-card" aria-label="Riwayat kucing terpilih">
-        <h3 className="font-display text-sm font-extrabold text-ink">{kucing ? `Riwayat ${kucing.nama_kucing}` : 'Riwayat kucing'}</h3>
+        <h2 className="font-display text-sm font-extrabold text-ink">{kucing ? `Riwayat ${kucing.nama_kucing}` : 'Riwayat kucing'}</h2>
         {!kucing ? (
           <p className="mt-2 text-xs text-ink-muted">Pilih kucing untuk melihat tindakan terakhirnya.</p>
         ) : riwayat.length === 0 ? (

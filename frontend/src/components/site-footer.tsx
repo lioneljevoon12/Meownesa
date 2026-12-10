@@ -52,7 +52,7 @@ export function SiteFooter({ formUrl, instagramUrl }: { formUrl?: string | null;
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-8 text-xs text-white/60">
           <p>© 2026 MeowNesa × Jaga Satwa UNESA. Dikembangkan oleh Kelompok 7 D4 Manajemen Informatika UNESA.</p>
-          <span className="text-white/40">Surabaya, Indonesia</span>
+          <span className="text-white/60">Surabaya, Indonesia</span>
         </div>
       </div>
     </footer>

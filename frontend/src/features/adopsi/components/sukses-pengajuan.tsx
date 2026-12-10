@@ -47,7 +47,7 @@ export function SuksesPengajuan({ namaKucing, nomor, kode, gagalUnggah }: Props)
         </div>
 
         <div>
-          <span className="block text-xs font-bold uppercase tracking-wider text-emerald-600">Berhasil Dikirim</span>
+          <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">Berhasil Dikirim</span>
           <h3 id="judul-sukses" ref={judul} tabIndex={-1} className="mt-1 font-display text-2xl font-extrabold text-ink outline-none">
             Pengajuan Adopsi Telah Diterima!
           </h3>

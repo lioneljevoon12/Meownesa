@@ -4,7 +4,7 @@ import { Check, Clock, X } from 'lucide-react';
 import type { StatusPemberian } from '../types';
 
 const GAYA: Record<StatusPemberian, { label: string; aktif: string; ikon: typeof Check }> = {
-  Tuntas: { label: 'Tuntas', aktif: 'border-emerald-700 bg-emerald-600 text-white', ikon: Check },
+  Tuntas: { label: 'Tuntas', aktif: 'border-emerald-800 bg-emerald-700 text-white', ikon: Check },
   Belum: { label: 'Belum', aktif: 'border-coral bg-coral text-white', ikon: X },
   Terjadwal: { label: 'Terjadwal', aktif: 'border-sun-dark bg-sun text-ink', ikon: Clock },
 };
