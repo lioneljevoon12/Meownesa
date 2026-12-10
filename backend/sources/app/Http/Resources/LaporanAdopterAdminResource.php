@@ -27,6 +27,7 @@ class LaporanAdopterAdminResource extends JsonResource
             'tanggal_laporan' => $this->tanggal_laporan->format('Y-m-d'),
             'status_kondisi'  => $this->status_kondisi,
             'catatan'         => $this->catatan,
+            'foto'            => $this->foto->map(fn ($f) => ['id_foto' => $f->id_foto, 'unduh' => url("/api/admin/laporan-adopter/{$this->id_laporan}/foto/{$f->id_foto}")])->values()->all(),
             'kucing'          => $k ? ['id_kucing' => $k->id_kucing, 'kode_kucing' => $k->kode_kucing, 'nama_kucing' => $k->nama_kucing] : null,
             'adopter'         => $p ? ['nama' => $p->nama_pemohon, 'nomor_whatsapp' => $p->nomor_whatsapp, 'email' => $p->email] : null,
             'id_pasca_adopsi' => $this->id_pasca_adopsi,

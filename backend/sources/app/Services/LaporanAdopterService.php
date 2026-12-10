@@ -20,8 +20,10 @@ use Illuminate\Validation\ValidationException;
  */
 class LaporanAdopterService
 {
-    public function __construct(private readonly PemantauanPascaAdopsiService $pemantauan)
-    {
+    public function __construct(
+        private readonly PemantauanPascaAdopsiService $pemantauan,
+        private readonly FotoLaporanAdopterService $foto,
+    ) {
     }
 
     /**
@@ -29,31 +31,45 @@ class LaporanAdopterService
      * meninggal) atau sudah ada {@see LaporanAdopter::MAKS_MENUNGGU} laporan yang belum ditinjau.
      *
      * @param  array{status_kondisi: string, catatan?: string|null}  $data
+     * @param  array<int, \Illuminate\Http\UploadedFile>  $foto  maks. {@see FotoLaporanAdopterService::MAKS_FOTO}, opsional
      */
-    public function kirim(SerahTerima $serahTerima, User $adopter, array $data): LaporanAdopter
+    public function kirim(SerahTerima $serahTerima, User $adopter, array $data, array $foto = []): LaporanAdopter
     {
-        return DB::transaction(function () use ($serahTerima, $adopter, $data) {
-            // Kunci baris serah terima: dua laporan bersamaan tidak bisa sama-sama lolos batas jumlah.
-            SerahTerima::whereKey($serahTerima->id_serah_terima)->lockForUpdate()->firstOrFail();
+        // Foto diolah dulu (di luar transaksi dan kunci): foto rusak membatalkan kiriman tanpa meninggalkan laporan.
+        $isiFoto = $this->foto->olah($foto);
+        $tertulis = [];
 
-            if (($this->pemantauan->untuk($serahTerima->id_serah_terima)['status_pemantauan'] ?? null) === 'berakhir') {
-                $this->tolak('status_kondisi', 'Pemantauan kucing ini sudah berakhir, sehingga laporan baru tidak diterima.');
-            }
+        try {
+            return DB::transaction(function () use ($serahTerima, $adopter, $data, $isiFoto, &$tertulis) {
+                // Kunci baris serah terima: dua laporan bersamaan tidak bisa sama-sama lolos batas jumlah.
+                SerahTerima::whereKey($serahTerima->id_serah_terima)->lockForUpdate()->firstOrFail();
 
-            $menunggu = LaporanAdopter::where('id_serah_terima', $serahTerima->id_serah_terima)->where('status_laporan', LaporanAdopter::MENUNGGU)->count();
-            if ($menunggu >= LaporanAdopter::MAKS_MENUNGGU) {
-                $this->tolak('status_kondisi', 'Masih ada '.LaporanAdopter::MAKS_MENUNGGU.' laporan Anda yang belum ditinjau pengurus. Tunggu sampai ditinjau sebelum mengirim yang baru.');
-            }
+                if (($this->pemantauan->untuk($serahTerima->id_serah_terima)['status_pemantauan'] ?? null) === 'berakhir') {
+                    $this->tolak('status_kondisi', 'Pemantauan kucing ini sudah berakhir, sehingga laporan baru tidak diterima.');
+                }
 
-            return LaporanAdopter::create([
-                'id_serah_terima' => $serahTerima->id_serah_terima,
-                'id_user'         => $adopter->id_user,
-                'tanggal_laporan' => Carbon::now(PemberianMakan::ZONA_WAKTU)->toDateString(),
-                'status_kondisi'  => $data['status_kondisi'],
-                'catatan'         => $data['catatan'] ?? null,
-                'status_laporan'  => LaporanAdopter::MENUNGGU,
-            ]);
-        });
+                $menunggu = LaporanAdopter::where('id_serah_terima', $serahTerima->id_serah_terima)->where('status_laporan', LaporanAdopter::MENUNGGU)->count();
+                if ($menunggu >= LaporanAdopter::MAKS_MENUNGGU) {
+                    $this->tolak('status_kondisi', 'Masih ada '.LaporanAdopter::MAKS_MENUNGGU.' laporan Anda yang belum ditinjau pengurus. Tunggu sampai ditinjau sebelum mengirim yang baru.');
+                }
+
+                $laporan = LaporanAdopter::create([
+                    'id_serah_terima' => $serahTerima->id_serah_terima,
+                    'id_user'         => $adopter->id_user,
+                    'tanggal_laporan' => Carbon::now(PemberianMakan::ZONA_WAKTU)->toDateString(),
+                    'status_kondisi'  => $data['status_kondisi'],
+                    'catatan'         => $data['catatan'] ?? null,
+                    'status_laporan'  => LaporanAdopter::MENUNGGU,
+                ]);
+                $this->foto->simpan($laporan, $isiFoto, $tertulis);
+
+                return $laporan;
+            });
+        } catch (\Throwable $e) {
+            // Transaksi gagal atau ditolak aturan bisnis: berkas yang sudah ditulis dibuang agar tidak yatim.
+            $this->foto->hapusBerkas($tertulis);
+            throw $e;
+        }
     }
 
     /**

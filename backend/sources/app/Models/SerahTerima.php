@@ -34,6 +34,11 @@ class SerahTerima extends Model
         return $this->belongsTo(PengajuanAdopsi::class, 'id_pengajuan', 'id_pengajuan');
     }
 
+    public function laporanAdopter(): HasMany
+    {
+        return $this->hasMany(LaporanAdopter::class, 'id_serah_terima', 'id_serah_terima');
+    }
+
     public function pascaAdopsi(): HasMany
     {
         return $this->hasMany(PascaAdopsi::class, 'id_serah_terima', 'id_serah_terima');

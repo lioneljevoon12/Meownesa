@@ -12,6 +12,8 @@ use App\Models\User;
 use App\Services\PengingatPascaAdopsiService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\InteractsWithApiAuth;
 use Tests\Concerns\MembuatDataKucing;
 use Tests\Concerns\MembuatPengajuan;
@@ -32,6 +34,7 @@ class PortalAdopterApiTest extends TestCase
         parent::setUp();
         Carbon::setTestNow(Carbon::create(2026, 11, 26, 10, 0, 0, 'Asia/Jakarta'));
         $this->siapkanWilayah();
+        Storage::fake('laporan_adopter');
     }
 
     protected function tearDown(): void
@@ -233,6 +236,114 @@ class PortalAdopterApiTest extends TestCase
         $this->lapor($saya, $milikLain)->assertNotFound();
 
         $this->assertSame(0, LaporanAdopter::count());
+    }
+
+    // ------------------------------------------------------------ foto lampiran
+
+    private function laporFoto(User $u, SerahTerima $st, array|string $foto, array $o = [])
+    {
+        return $this->post("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan", $o + ['status_kondisi' => 'Sehat', 'catatan' => 'Ini fotonya.', 'foto' => $foto], $this->sebagai($u) + ['Accept' => 'application/json']);
+    }
+
+    public function test_adopter_melampirkan_foto_yang_disimpan_privat_dan_dibuka_hanya_oleh_pemiliknya_dan_admin(): void
+    {
+        $saya = $this->adopter('saya@contoh.id');
+        $lain = $this->adopter('lain@contoh.id');
+        $st = $this->adopsi($saya);
+        $milikLain = $this->adopsi($lain);
+
+        $res = $this->laporFoto($saya, $st, [UploadedFile::fake()->image('rumah.png', 1200, 900), UploadedFile::fake()->image('kucing.jpg', 800, 800)])
+            ->assertCreated()->assertJsonPath('data.jumlah_foto', 2);
+        $idLaporan = $res->json('data.id_laporan');
+
+        // berkas privat, nama acak buatan server, dan selalu JPEG (di-encode ulang; EXIF/GPS ikut terbuang)
+        $berkas = Storage::disk('laporan_adopter')->allFiles();
+        $this->assertCount(2, $berkas);
+        foreach ($berkas as $path) {
+            $this->assertMatchesRegularExpression('#^'.$st->id_serah_terima.'/[a-z0-9]{40}\.jpg$#', $path);
+            $this->assertSame('image/jpeg', finfo_buffer(finfo_open(FILEINFO_MIME_TYPE), Storage::disk('laporan_adopter')->get($path)));
+        }
+
+        // detail adopter memuat tautan foto, bukan path penyimpanan
+        $detail = $this->getJson("/api/adopter/kucing-saya/{$st->id_serah_terima}", $this->sebagai($saya))->assertOk();
+        $this->assertCount(2, $detail->json('data.laporan_saya.0.foto'));
+        $this->assertStringNotContainsString('laporan_adopter/', $detail->getContent());
+        $this->assertStringNotContainsString('.jpg', $detail->getContent());
+        $idFoto = $detail->json('data.laporan_saya.0.foto.0.id_foto');
+        $this->assertStringEndsWith("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $detail->json('data.laporan_saya.0.foto.0.unduh'));
+
+        // pemilik dapat membukanya sebagai gambar tanpa cache
+        $buka = $this->get("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $this->sebagai($saya))->assertOk();
+        $this->assertSame('image/jpeg', $buka->headers->get('Content-Type'));
+        $this->assertStringContainsString('no-store', $buka->headers->get('Cache-Control'));
+
+        // adopter lain: 404 (tidak membocorkan keberadaan), baik lewat adopsinya sendiri maupun adopsi pemilik
+        $this->get("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $this->sebagai($lain))->assertNotFound();
+        $this->get("/api/adopter/kucing-saya/{$milikLain->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $this->sebagai($lain))->assertNotFound();
+        $this->get("/api/adopter/kucing-saya/{$milikLain->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $this->sebagai($saya))->assertNotFound();
+
+        // tanpa login / peran lain
+        $this->app['auth']->forgetGuards();
+        $this->get("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", ['Accept' => 'application/json'])->assertStatus(401);
+        $this->get("/api/adopter/kucing-saya/{$st->id_serah_terima}/laporan/{$idLaporan}/foto/{$idFoto}", $this->asRole('admin') + ['Accept' => 'application/json'])->assertStatus(403);
+
+        // admin melihat tautan di kotak masuk, membukanya, dan pembukaan tercatat di audit log; superadmin/adopter tidak boleh
+        $inbox = $this->getJson('/api/admin/laporan-adopter', $this->admin())->assertOk();
+        $this->assertCount(2, $inbox->json('data.0.foto'));
+        $this->assertStringEndsWith("/api/admin/laporan-adopter/{$idLaporan}/foto/{$idFoto}", $inbox->json('data.0.foto.0.unduh'));
+        $this->get("/api/admin/laporan-adopter/{$idLaporan}/foto/{$idFoto}", $this->admin())->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        $this->assertDatabaseHas('audit_log', ['aktivitas' => 'LIHAT_FOTO_LAPORAN', 'nama_tabel' => 'foto_laporan_adopter', 'id_data' => $idFoto]);
+        foreach (['superadmin', 'adopter'] as $role) {
+            $this->get("/api/admin/laporan-adopter/{$idLaporan}/foto/{$idFoto}", $this->asRole($role) + ['Accept' => 'application/json'])->assertStatus(403);
+        }
+        $this->get("/api/admin/laporan-adopter/{$idLaporan}/foto/99999", $this->admin())->assertNotFound();
+    }
+
+    public function test_laporan_tanpa_foto_tetap_diterima_dan_foto_kosong(): void
+    {
+        $saya = $this->adopter();
+        $st = $this->adopsi($saya);
+
+        $this->lapor($saya, $st)->assertCreated()->assertJsonPath('data.jumlah_foto', 0);
+
+        $this->assertSame([], Storage::disk('laporan_adopter')->allFiles());
+        $this->getJson("/api/adopter/kucing-saya/{$st->id_serah_terima}", $this->sebagai($saya))->assertJsonPath('data.laporan_saya.0.foto', []);
+    }
+
+    public function test_validasi_foto_laporan_membatalkan_seluruh_kiriman(): void
+    {
+        $saya = $this->adopter();
+        $st = $this->adopsi($saya);
+
+        $this->laporFoto($saya, $st, array_map(fn ($i) => UploadedFile::fake()->image("f{$i}.jpg", 400, 400), [1, 2, 3, 4]))->assertStatus(422)->assertJsonValidationErrors('foto');
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->create('dokumen.pdf', 50, 'application/pdf')])->assertStatus(422)->assertJsonValidationErrors('foto.0');
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('anim.gif', 400, 400)])->assertStatus(422);
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->create('palsu.jpg', 50, 'image/jpeg')])->assertStatus(422);
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('kecil.jpg', 100, 100)])->assertStatus(422)->assertJsonValidationErrors('foto.0');
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('besar.jpg', 400, 400)->size(6000)])->assertStatus(422)->assertJsonValidationErrors('foto.0');
+        $this->laporFoto($saya, $st, 'bukan-berkas')->assertStatus(422)->assertJsonValidationErrors('foto');
+        // foto sah + campuran dengan yang rusak: tidak ada laporan setengah jadi
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('ok.jpg', 400, 400), UploadedFile::fake()->create('palsu.jpg', 50, 'image/jpeg')])->assertStatus(422);
+
+        $this->assertSame(0, LaporanAdopter::count());
+        $this->assertSame([], Storage::disk('laporan_adopter')->allFiles());
+        // kondisi selain Sehat tetap wajib catatan walau ada foto
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('ok.jpg', 400, 400)], ['status_kondisi' => 'Sakit', 'catatan' => null])->assertStatus(422)->assertJsonValidationErrors('catatan');
+        $this->assertSame([], Storage::disk('laporan_adopter')->allFiles());
+    }
+
+    public function test_laporan_berfoto_ditolak_aturan_bisnis_tidak_meninggalkan_berkas_yatim(): void
+    {
+        $saya = $this->adopter();
+        $st = $this->adopsi($saya);
+        foreach (range(1, 3) as $i) {
+            $this->lapor($saya, $st)->assertCreated();
+        }
+
+        $this->laporFoto($saya, $st, [UploadedFile::fake()->image('ok.jpg', 400, 400)])->assertStatus(422)->assertJsonValidationErrors('status_kondisi');
+
+        $this->assertSame(3, LaporanAdopter::count());
+        $this->assertSame([], Storage::disk('laporan_adopter')->allFiles());
     }
 
     // ------------------------------------------------------------ kotak masuk admin

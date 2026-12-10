@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\KirimLaporanAdopterRequest;
+use App\Services\FotoLaporanAdopterService;
 use App\Services\LaporanAdopterService;
 use App\Services\PortalAdopterService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Portal adopter (dev-backend-17). Route: role:adopter + audit:laporan_adopter untuk pengiriman laporan.
@@ -17,6 +19,7 @@ class AdopterController extends Controller
     public function __construct(
         private readonly PortalAdopterService $portal,
         private readonly LaporanAdopterService $laporan,
+        private readonly FotoLaporanAdopterService $foto,
     ) {
     }
 
@@ -45,7 +48,7 @@ class AdopterController extends Controller
         $user = $request->user();
         $st = $this->portal->milik($user, $serahTerima);
 
-        $laporan = $this->laporan->kirim($st, $user, $request->validated());
+        $laporan = $this->laporan->kirim($st, $user, $request->safe()->except('foto'), $request->file('foto', []));
 
         // id_laporan harus kunci pertama: dipakai middleware audit sebagai id_data.
         return response()->json([
@@ -57,7 +60,20 @@ class AdopterController extends Controller
                 'tanggal'         => $laporan->tanggal_laporan->format('Y-m-d'),
                 'kondisi'         => $laporan->status_kondisi,
                 'status'          => $laporan->status_laporan,
+                'jumlah_foto'     => $laporan->foto()->count(),
             ],
         ], 201);
+    }
+
+    /**
+     * Foto lampiran salah satu laporan saya. Berkas privat: dibuka hanya lewat sini oleh adopter pemilik adopsi
+     * (laporan atau foto milik orang lain dijawab 404, sama seperti adopsinya).
+     */
+    public function foto(Request $request, int $serahTerima, int $laporan, int $foto): StreamedResponse
+    {
+        $st = $this->portal->milik($request->user(), $serahTerima);
+        $berkas = $st->laporanAdopter()->whereKey($laporan)->firstOrFail()->foto()->whereKey($foto)->firstOrFail();
+
+        return $this->foto->respons($berkas);
     }
 }

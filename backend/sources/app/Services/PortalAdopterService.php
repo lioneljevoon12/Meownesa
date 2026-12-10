@@ -71,13 +71,15 @@ class PortalAdopterService
             'riwayat_kondisi' => PascaAdopsi::where('id_serah_terima', $st->id_serah_terima)
                 ->orderByDesc('tanggal_update')->orderByDesc('id_pasca_adopsi')->get()
                 ->map(fn (PascaAdopsi $r) => ['tanggal' => $r->tanggal_update->format('Y-m-d'), 'kondisi' => $r->status_kondisi, 'catatan' => $r->catatan])->all(),
-            'laporan_saya'    => LaporanAdopter::where('id_serah_terima', $st->id_serah_terima)
+            'laporan_saya'    => LaporanAdopter::with('foto')->where('id_serah_terima', $st->id_serah_terima)
                 ->orderByDesc('id_laporan')->limit(20)->get()
                 ->map(fn (LaporanAdopter $l) => [
                     'id_laporan'     => $l->id_laporan,
                     'tanggal'        => $l->tanggal_laporan->format('Y-m-d'),
                     'kondisi'        => $l->status_kondisi,
                     'catatan'        => $l->catatan,
+                    // Berkas privat: diambil lewat endpoint foto (butuh token pemilik), bukan URL publik.
+                    'foto'           => $l->foto->map(fn ($f) => ['id_foto' => $f->id_foto, 'unduh' => url("/api/adopter/kucing-saya/{$l->id_serah_terima}/laporan/{$l->id_laporan}/foto/{$f->id_foto}")])->values()->all(),
                     'status'         => $l->status_laporan,
                     // Alasan hanya relevan bila ditolak; untuk yang dicatat tidak ada catatan tambahan yang perlu dilihat adopter.
                     'alasan_ditolak' => $l->status_laporan === LaporanAdopter::DITOLAK ? $l->catatan_admin : null,

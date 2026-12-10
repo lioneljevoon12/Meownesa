@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Kabar kondisi kucing yang dikirim adopter sendiri (dev-backend-17). Baru menjadi catatan pemantauan (pasca_adopsi)
@@ -36,6 +37,12 @@ class LaporanAdopter extends Model
     public function serahTerima(): BelongsTo
     {
         return $this->belongsTo(SerahTerima::class, 'id_serah_terima', 'id_serah_terima');
+    }
+
+    /** Foto lampiran (maks. 3), urut sesuai unggahan. */
+    public function foto(): HasMany
+    {
+        return $this->hasMany(FotoLaporanAdopter::class, 'id_laporan', 'id_laporan')->orderBy('urutan')->orderBy('id_foto');
     }
 
     public function pengirim(): BelongsTo

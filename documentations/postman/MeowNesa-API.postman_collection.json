@@ -9721,6 +9721,166 @@
           }
         },
         {
+          "name": "Kirim laporan kondisi dengan foto (adopter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 atau 401 atau 404 atau 422\", function () { pm.expect([201, 401, 404, 422]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 201) { const j = pm.response.json(); pm.collectionVariables.set(\"id_laporan_uji\", j.data.id_laporan); pm.test(\"Foto tersimpan\", function () { pm.expect(j.data.jumlah_foto).to.be.above(0); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/adopter/kucing-saya/{{id_serah_terima}}/laporan",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "adopter",
+                "kucing-saya",
+                "{{id_serah_terima}}",
+                "laporan"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "status_kondisi",
+                  "value": "Sehat",
+                  "type": "text"
+                },
+                {
+                  "key": "catatan",
+                  "value": "Foto kucing hari ini (dari Postman).",
+                  "type": "text"
+                },
+                {
+                  "key": "foto[]",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "foto[]",
+                  "type": "file",
+                  "src": [],
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_adopter}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Sama dengan kirim laporan biasa, tetapi multipart dan boleh melampirkan sampai 3 foto (field `foto[]`; JPG/PNG/WebP, maks 5 MB per foto, 200x200 s/d 6000x6000 px). Foto di-encode ulang menjadi JPEG (EXIF/GPS terbuang) dan disimpan privat. Foto yang tidak sah membatalkan seluruh kiriman (422 pada `foto.N`)."
+          }
+        },
+        {
+          "name": "Buka foto laporan (adopter pemilik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 401 atau 404\", function () { pm.expect([200, 401, 404]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) { pm.test(\"Gambar JPEG, tanpa cache\", function () { pm.response.to.have.header(\"Content-Type\", \"image/jpeg\"); pm.expect(pm.response.headers.get(\"Cache-Control\")).to.include(\"no-store\"); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/adopter/kucing-saya/{{id_serah_terima}}/laporan/{{id_laporan_uji}}/foto/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "adopter",
+                "kucing-saya",
+                "{{id_serah_terima}}",
+                "laporan",
+                "{{id_laporan_uji}}",
+                "foto",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_adopter}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Foto bersifat privat (tidak punya URL publik). Hanya adopter pemilik adopsi; laporan atau foto milik orang lain = 404. Id foto ada di `laporan_saya[].foto[].id_foto` pada detail adopsi."
+          }
+        },
+        {
+          "name": "Buka foto laporan adopter (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 atau 404\", function () { pm.expect([200, 404]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/laporan-adopter/{{id_laporan_uji}}/foto/1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "laporan-adopter",
+                "{{id_laporan_uji}}",
+                "foto",
+                "1"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_admin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Khusus admin; setiap pembukaan dicatat di audit log (LIHAT_FOTO_LAPORAN). Id foto ada di `foto[].id_foto` pada kotak masuk laporan."
+          }
+        },
+        {
           "name": "Kotak masuk laporan adopter (admin)",
           "event": [
             {

@@ -6,9 +6,13 @@ use App\Http\Requests\FilterLaporanAdopterRequest;
 use App\Http\Requests\TinjauLaporanAdopterRequest;
 use App\Http\Resources\LaporanAdopterAdminResource;
 use App\Models\LaporanAdopter;
+use App\Services\AuditLogger;
+use App\Services\FotoLaporanAdopterService;
 use App\Services\LaporanAdopterService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Kotak masuk laporan kondisi dari adopter (dev-backend-17, MEOW-BR-13). Route: role:admin + audit:laporan_adopter.
@@ -16,8 +20,10 @@ use Illuminate\Http\JsonResponse;
  */
 class LaporanAdopterAdminController extends Controller
 {
-    public function __construct(private readonly LaporanAdopterService $laporan)
-    {
+    public function __construct(
+        private readonly LaporanAdopterService $laporan,
+        private readonly FotoLaporanAdopterService $foto,
+    ) {
     }
 
     /** Terlama dulu untuk yang MENUNGGU (antrean), terbaru dulu untuk yang sudah ditinjau. */
@@ -26,7 +32,7 @@ class LaporanAdopterAdminController extends Controller
         $f = $request->validated();
         $status = $f['status'] ?? null;
 
-        $halaman = LaporanAdopter::with(['serahTerima.pengajuanAdopsi.kucing'])
+        $halaman = LaporanAdopter::with(['serahTerima.pengajuanAdopsi.kucing', 'foto'])
             ->when($status, fn (Builder $q, $v) => $q->where('status_laporan', $v))
             ->when($status === LaporanAdopter::MENUNGGU,
                 fn (Builder $q) => $q->orderBy('id_laporan'),
@@ -59,7 +65,7 @@ class LaporanAdopterAdminController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Laporan dicatat sebagai pembaruan pemantauan.',
-            'data'    => (new LaporanAdopterAdminResource($laporan->load('serahTerima.pengajuanAdopsi.kucing')))->resolve() + ['id_pasca_adopsi' => $pasca->id_pasca_adopsi],
+            'data'    => (new LaporanAdopterAdminResource($laporan->load('serahTerima.pengajuanAdopsi.kucing', 'foto')))->resolve() + ['id_pasca_adopsi' => $pasca->id_pasca_adopsi],
         ]);
     }
 
@@ -70,7 +76,17 @@ class LaporanAdopterAdminController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Laporan ditolak. Alasannya terlihat oleh adopter.',
-            'data'    => (new LaporanAdopterAdminResource($laporan->load('serahTerima.pengajuanAdopsi.kucing')))->resolve(),
+            'data'    => (new LaporanAdopterAdminResource($laporan->load('serahTerima.pengajuanAdopsi.kucing', 'foto')))->resolve(),
         ]);
+    }
+
+    /** Foto lampiran sebuah laporan. Berkas privat: hanya admin yang dapat membukanya, dan tiap pembukaan dicatat di audit log. */
+    public function foto(Request $request, int $id, int $foto): StreamedResponse
+    {
+        $berkas = LaporanAdopter::findOrFail($id)->foto()->whereKey($foto)->firstOrFail();
+
+        AuditLogger::record($request->user(), 'LIHAT_FOTO_LAPORAN', 'foto_laporan_adopter', $berkas->id_foto);
+
+        return $this->foto->respons($berkas);
     }
 }

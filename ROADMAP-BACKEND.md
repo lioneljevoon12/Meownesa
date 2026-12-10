@@ -600,7 +600,7 @@
 - **Deskripsi & Tujuan:**
   Akun adopter dibuat saat serah terima tetapi sebelumnya hampir tidak punya endpoint, pelamar tidak bisa menarik pengajuan atau mengganti lampiran, dan admin tidak punya tempat mencatat hasil pemeriksaan/kunjungan. Modul ini menutup celah itu. *Di luar proposal; BR-13 ("admin yang mencatat kondisi") tetap berlaku.*
 - **Fitur & Endpoint API / Controller:**
-  - **Adopter** (`role:adopter`): `GET /api/adopter/kucing-saya` (+ `/{id}`) dan `POST /api/adopter/kucing-saya/{id}/laporan`.
+  - **Adopter** (`role:adopter`): `GET /api/adopter/kucing-saya` (+ `/{id}`) dan `POST /api/adopter/kucing-saya/{id}/laporan`. Laporan boleh melampirkan sampai 3 foto (`foto[]`, multipart); foto dibuka lewat `GET /api/adopter/kucing-saya/{id}/laporan/{laporan}/foto/{foto}` (pemilik) atau `GET /api/admin/laporan-adopter/{id}/foto/{foto}` (admin).
   - **Admin:** `GET /api/admin/laporan-adopter`, `POST .../{id}/catat`, `POST .../{id}/tolak` (kotak masuk laporan); `GET/POST/DELETE /api/admin/adopsi/{id}/catatan` (catatan internal + kunjungan rumah); `GET /api/admin/serah-terima/{id}/bast` (lembar BAST siap cetak).
   - **Pelamar (publik, kode tracking + nomor pengajuan):** `POST /api/adopsi/tracking/{kode}/tarik` dan `DELETE /api/adopsi/tracking/{kode}/lampiran/{id}`.
 - **Kriteria Keberhasilan (Acceptance Criteria):**
@@ -613,7 +613,8 @@
   - `app/Http/Controllers/{Adopter,LaporanAdopterAdmin,CatatanPengajuan,Bast}Controller.php`; tambahan di `PengajuanAdopsiController`
   - `app/Models/LaporanAdopter.php`, `CatatanPengajuan.php`; `resources/views/bast.blade.php`
   - Migrasi `2026_12_01_000001_create_laporan_adopter_and_catatan_pengajuan_tables.php`
-  - `tests/Feature/PortalAdopterApiTest.php` (15 tes), `PengajuanPelamarDanCatatanApiTest.php` (16 tes)
+  - Foto laporan: `app/Services/FotoLaporanAdopterService.php`, `app/Models/FotoLaporanAdopter.php`, disk privat `laporan_adopter` (`config/filesystems.php`), migrasi `2026_12_10_000002_create_foto_laporan_adopter_table.php`
+  - `tests/Feature/PortalAdopterApiTest.php` (19 tes), `PengajuanPelamarDanCatatanApiTest.php` (16 tes)
 - **Catatan implementasi:**
   - **Laporan adopter = kotak masuk, bukan catatan resmi.** Laporan masuk berstatus `MENUNGGU`; admin `catat` (menjadi baris `pasca_adopsi` bertanggal hari laporan dikirim, jadwal kabar berikutnya ikut bergeser) atau `tolak` dengan alasan yang terlihat adopter. Dengan begitu BR-13 tetap berlaku dan data pemantauan tetap terkendali. Maks 3 laporan menunggu per adopsi dan 10/hari per akun; ditolak bila pemantauan sudah berakhir (kucing tercatat meninggal). Sudah ditinjau = tidak bisa ditinjau lagi (baris dikunci, aman dari dua admin bersamaan).
   - **Dampak:** adopter yang laporannya masih menunggu **tidak ditagih pengingat** (modul 11); dashboard menambah peringatan `laporan_adopter_menunggu`.
@@ -622,7 +623,8 @@
   - **Ganti lampiran:** pelamar menghapus lampirannya sendiri (berkas fisik ikut terhapus) selagi pengajuan `MENUNGGU`/`SCREENING`, lalu mengunggah ulang lewat endpoint yang sudah ada. Lampiran milik pengajuan lain = 404.
   - **Catatan internal:** jenis `Catatan` atau `Kunjungan Rumah` (hanya jenis ini boleh bertanggal kunjungan; maks 1 tahun ke depan). Hanya penulisnya yang boleh menghapus. Tidak pernah muncul di pelacakan publik maupun portal adopter. Penjadwalan kunjungan berupa catatan bertanggal, belum ada alur persetujuan tersendiri.
   - **BAST:** HTML siap cetak (Ctrl+P, Simpan sebagai PDF) tanpa dependensi pembuat PDF; semua data di-escape; tidak pernah di-cache (`no-store`, `noindex`); tiap pembukaan tercatat `CETAK_BAST` di audit log. **Butir kesediaan adalah templat** yang perlu disesuaikan dengan ketentuan resmi Jaga Satwa sebelum dipakai.
-  - **Belum ada (sengaja):** foto pada laporan adopter, notifikasi ke adopter saat laporannya ditinjau, dan penjadwalan kunjungan dengan persetujuan.
+  - **Foto pada laporan (ditambah setelah dev-frontend-13):** `POST .../laporan` menerima multipart dengan `foto[]` opsional, maks 3 foto per laporan, JPG/PNG/WebP (dicek dari isi berkas), maks 5 MB dan 200x200 s/d 6000x6000 px per foto. Semua foto diolah lebih dulu (di-encode ulang menjadi JPEG sisi terpanjang 1600 px, jadi EXIF termasuk koordinat GPS rumah adopter terbuang) sebelum transaksi: satu foto rusak membatalkan seluruh kiriman (422 pada `foto.N`, tidak ada laporan setengah jadi), dan bila transaksi ditolak aturan bisnis (pemantauan berakhir, 3 laporan menunggu) berkas yang sudah tertulis dibuang. **Penyajian: privat.** Berkas ada di disk `laporan_adopter` (`storage/app/private/laporan_adopter/{id_serah_terima}/{40 karakter acak}.jpg`, bukan di `public/`, tanpa `url`), karena foto dari rumah adopter bisa memperlihatkan orang atau isi rumah; respons API hanya memuat `id_foto` dan `unduh`, tidak pernah path penyimpanan. Dibuka lewat endpoint berotorisasi: adopter pemilik adopsi (laporan atau foto orang lain = 404) dan admin (tiap pembukaan dicatat `LIHAT_FOTO_LAPORAN` di audit log); respons `inline`, `nosniff`, `Cache-Control: private, no-store`. `detail` adopter memuat `laporan_saya[].foto`, kotak masuk admin memuat `foto`, dan respons kirim memuat `jumlah_foto`. **Retensi:** foto ikut hilang bila laporannya terhapus (cascade basis data, berkas fisik tidak otomatis), dan anonimisasi pengajuan (modul privasi) tidak menyentuhnya karena hanya berlaku untuk pengajuan tanpa serah terima; belum ada pembersihan berkas foto yatim terjadwal. Batas unggah PHP (`post_max_size`, `upload_max_filesize`) harus memuat 3 x 5 MB di server produksi.
+  - **Belum ada (sengaja):** notifikasi ke adopter saat laporannya ditinjau, dan penjadwalan kunjungan dengan persetujuan.
 
 ---
 

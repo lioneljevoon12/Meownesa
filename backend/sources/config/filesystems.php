@@ -87,6 +87,16 @@ return [
             'report' => false,
         ],
 
+        // Foto lampiran kabar kondisi adopter: bisa memperlihatkan orang/isi rumah, jadi SELALU privat (tanpa `url`,
+        // di luar public/). Dibaca hanya lewat endpoint berotorisasi (adopter pemilik dan admin).
+        'laporan_adopter' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/laporan_adopter'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

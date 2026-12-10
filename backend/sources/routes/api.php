@@ -165,6 +165,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
 
     // dev-backend-17: kotak masuk laporan adopter (admin yang mencatat, BR-13), catatan internal pengajuan, dan lembar BAST.
     Route::get('laporan-adopter', [LaporanAdopterAdminController::class, 'index']);
+    Route::get('laporan-adopter/{id}/foto/{foto}', [LaporanAdopterAdminController::class, 'foto'])->whereNumber(['id', 'foto']);
     Route::post('laporan-adopter/{id}/catat', [LaporanAdopterAdminController::class, 'catat'])->whereNumber('id')->middleware('audit:laporan_adopter,CATAT');
     Route::post('laporan-adopter/{id}/tolak', [LaporanAdopterAdminController::class, 'tolak'])->whereNumber('id')->middleware('audit:laporan_adopter,TOLAK');
     Route::get('adopsi/{pengajuan}/catatan', [CatatanPengajuanController::class, 'index'])->whereNumber('pengajuan');
@@ -264,5 +265,6 @@ Route::prefix('adopter')->middleware(['auth:sanctum', 'role:adopter'])->group(fu
     Route::get('kucing-saya', [AdopterController::class, 'index']);
     Route::get('kucing-saya/{id}', [AdopterController::class, 'show'])->whereNumber('id');
     // {serahTerima} (bukan {id}) agar audit log mencatat id_laporan dari respons, bukan id serah terima.
+    Route::get('kucing-saya/{serahTerima}/laporan/{laporan}/foto/{foto}', [AdopterController::class, 'foto'])->whereNumber(['serahTerima', 'laporan', 'foto']);
     Route::post('kucing-saya/{serahTerima}/laporan', [AdopterController::class, 'kirimLaporan'])->whereNumber('serahTerima')->middleware(['throttle:laporan-adopter', 'audit:laporan_adopter,KIRIM_LAPORAN']);
 });
