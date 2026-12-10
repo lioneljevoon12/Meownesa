@@ -52,6 +52,7 @@ export interface JudulHalaman {
 
 /** Judul topbar dan breadcrumb per alamat (prototipe mengirimnya lewat atribut data-*). */
 export function judulUntuk(path: string): JudulHalaman {
+  if (/^\/admin\/adopsi\/\d+$/.test(path)) return { judul: 'Review Pengajuan Adopsi', breadcrumb: 'Screening Adopsi' };
   if (path === '/admin/notifikasi') return { judul: 'Notifikasi & Pengingat', breadcrumb: 'Notifikasi' };
   if (path === '/admin/kucing/baru') return { judul: 'Tambah Kucing Baru', breadcrumb: 'Data Populasi Kucing' };
   if (/^\/admin\/kucing\/\d+$/.test(path)) return { judul: 'Ubah Data Kucing', breadcrumb: 'Data Populasi Kucing' };
