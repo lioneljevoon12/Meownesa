@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Stethoscope,
   Utensils,
   UserRound,
@@ -33,6 +34,7 @@ export const NAV: ItemNav[] = [
   { id: 'cats', label: 'Data Populasi Kucing', ikon: ShieldCheck, href: '/admin/kucing', peran: ['admin'] },
   { id: 'feeding', label: 'Feeding Log Harian', ikon: Utensils, href: '/admin/feeding', peran: ['admin'] },
   { id: 'health', label: 'Rekam Medis & Klinik', ikon: Stethoscope, href: '/admin/kesehatan', peran: ['admin'] },
+  { id: 'lapangan', label: 'Mode Lapangan (Offline)', ikon: Smartphone, href: '/admin/lapangan', peran: ['admin'] },
   { id: 'adoptions', label: 'Screening Adopsi', ikon: ClipboardCheck, href: '/admin/adopsi', peran: ['admin'] },
   { id: 'monitoring', label: 'Monitoring Pasca-Adopsi', ikon: HeartHandshake, href: '/admin/pasca-adopsi', peran: ['admin'], alias: ['/admin/laporan-adopter'] },
   { id: 'laporan', label: 'Laporan & Ekspor', ikon: BarChart3, href: '/admin/laporan', peran: ['admin'] },
@@ -58,6 +60,7 @@ export interface JudulHalaman {
 export function judulUntuk(path: string): JudulHalaman {
   if (/^\/admin\/adopsi\/\d+$/.test(path)) return { judul: 'Review Pengajuan Adopsi', breadcrumb: 'Screening Adopsi' };
   if (path === '/admin/laporan-adopter') return { judul: 'Laporan Adopter', breadcrumb: 'Monitoring Pasca-Adopsi' };
+  if (path === '/admin/lapangan') return { judul: 'Mode Lapangan', breadcrumb: 'Feeding & Kesehatan Offline' };
   if (path === '/admin/notifikasi') return { judul: 'Notifikasi & Pengingat', breadcrumb: 'Notifikasi' };
   if (path === '/admin/kucing/baru') return { judul: 'Tambah Kucing Baru', breadcrumb: 'Data Populasi Kucing' };
   if (/^\/admin\/kucing\/\d+$/.test(path)) return { judul: 'Ubah Data Kucing', breadcrumb: 'Data Populasi Kucing' };

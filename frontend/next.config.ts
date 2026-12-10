@@ -60,6 +60,8 @@ const config: NextConfig = {
       { source: '/:path*', headers: headerKeamanan },
       // Area staf dan halaman masuk tidak untuk mesin pencari (tanpa mengumumkan jalurnya di robots.txt).
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' }] },
+      // Service worker: selalu diperiksa ulang ke server (versi baru harus cepat sampai) dan boleh mengatur seluruh situs.
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }, { key: 'Service-Worker-Allowed', value: '/' }] },
       { source: '/masuk', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },

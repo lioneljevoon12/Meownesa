@@ -5,6 +5,7 @@ import { StatePanel } from '@/components/state-panel';
 import { berandaPeran } from '@/lib/peran';
 import { bacaSesi, profilSaya } from '@/lib/sesi';
 import { AdminShell } from '@/features/admin/components/admin-shell';
+import { SinkronProvider } from '@/features/lapangan/sinkron-provider';
 import { SesiProvider } from '@/features/sesi/sesi-provider';
 
 export const metadata: Metadata = {
@@ -35,7 +36,9 @@ export default async function LayoutAdmin({ children }: { children: React.ReactN
 
   return (
     <SesiProvider profil={profil} kedaluwarsaAwal={sesi?.kedaluwarsa ?? null}>
-      <AdminShell>{children}</AdminShell>
+      <SinkronProvider>
+        <AdminShell>{children}</AdminShell>
+      </SinkronProvider>
     </SesiProvider>
   );
 }

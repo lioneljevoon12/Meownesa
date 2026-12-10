@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { configureApi } from '@/lib/api';
 import type { ProfilSesi } from '@/lib/peran';
+import { bersihkanSalinan } from '@/features/lapangan/sinkron';
 import { keluar as keluarApi, perpanjang } from './api';
 
 interface Nilai {
@@ -68,12 +69,17 @@ export function SesiProvider({ profil, kedaluwarsaAwal, children }: Props) {
       const sisa = kedaluwarsa.current === null ? Infinity : kedaluwarsa.current - Date.now();
       const aktif = Date.now() - terakhirAktif.current < AKTIF_MS;
 
-      if (sisa <= 0) return keLogin();
+      // Token habis saat offline: jangan lempar ke halaman masuk (tidak akan termuat). Catatan tetap aman di antrean;
+      // begitu sinyal kembali, pemeriksaan berikutnya mengarahkan ke login lalu kembali ke halaman ini.
+      if (sisa <= 0) return navigator.onLine ? keLogin() : undefined;
       if (sisa > AMBANG_MS || !aktif) return;
 
       sedangMemperpanjang.current = true;
       try {
-        kedaluwarsa.current = await perpanjang();
+        // Kunci eksklusif: tidak berjalan di tengah pengiriman antrean (yang memegang kunci bersama), sehingga token tidak
+        // berganti saat permintaan batch masih membawa token lama. Tanpa Web Locks, langsung jalan.
+        const jalankan = () => perpanjang();
+        kedaluwarsa.current = await (navigator.locks ? navigator.locks.request('meownesa-token', { mode: 'exclusive' }, jalankan) : jalankan());
       } catch (e) {
         // 401 = token sudah mati atau batas 12 jam tercapai: masuk lagi. Galat jaringan dicoba lagi pada pemeriksaan berikutnya.
         if ((e as { status?: number }).status === 401) keLogin();
@@ -97,6 +103,9 @@ export function SesiProvider({ profil, kedaluwarsaAwal, children }: Props) {
   const keluar = useCallback(async () => {
     setMengalihkan(true);
     try {
+      // Salinan data admin dan cangkang halaman tidak boleh tertinggal untuk pengguna berikutnya di perangkat ini.
+      // Antrean TIDAK dibuang: isinya catatan yang belum sampai ke server dan dikirim setelah pemiliknya masuk lagi.
+      await Promise.all([bersihkanSalinan().catch(() => {}), typeof caches !== 'undefined' ? caches.keys().then((n) => Promise.all(n.filter((x) => x.startsWith('meownesa-halaman-')).map((x) => caches.delete(x)))).catch(() => {}) : undefined]);
       await keluarApi();
     } finally {
       window.location.assign('/masuk');
