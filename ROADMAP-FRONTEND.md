@@ -20,7 +20,7 @@
 | **dev-frontend-06** | Manajemen Data Kucing (CRUD, Galeri Foto, Penandaan Status) | MEOW-F-01 s/d 06 (sisi admin) | ✅ **SELESAI** |
 | **dev-frontend-07** | Antrean Adopsi Admin (Screening, Keputusan, Catatan, Serah Terima, BAST) | MEOW-F-19 s/d 24, BR-05 s/d 08 | ✅ **SELESAI** |
 | **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ✅ **SELESAI** |
-| **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ⏳ Belum |
+| **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ✅ **SELESAI** |
 | **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ⏳ Belum |
 | **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ⏳ Belum |
 | **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ⏳ Belum |
@@ -144,7 +144,8 @@
 - **Halaman:** `/admin/pemantauan` (kucing yang diadopsi, riwayat kondisi), `/admin/laporan-adopter` (kotak masuk: catat atau tolak).
 - **API:** `GET/POST/PUT/DELETE /api/admin/pasca-adopsi`, `GET .../{idSerahTerima}/riwayat`, `GET /admin/laporan-adopter`, `POST .../{id}/catat`, `.../tolak`.
 - **Rujukan prototipe:** `src/admin/monitoring.html`.
-- **Kriteria Keberhasilan:** [ ] Admin yang mencatat kondisi (BR-13), bukan adopter. [ ] Laporan masuk dapat dicatat atau ditolak dengan alasan.
+- **Kriteria Keberhasilan:** [x] Admin yang mencatat kondisi (BR-13), bukan adopter. [x] Laporan masuk dapat dicatat atau ditolak dengan alasan.
+- **Catatan implementasi:** Alamat memakai `/admin/pasca-adopsi` (sesuai menu prototipe dan tautan dasbor `?status=terlambat`), bukan `/admin/pemantauan`; kotak masuk di `/admin/laporan-adopter`, dan menu Monitoring tetap menyala di halaman itu. Kedua halaman berbagi tab "Pemantauan | Laporan Adopter" dengan lencana jumlah laporan yang menunggu. **Pemantauan:** empat kartu hitungan (aktif, terlambat, masa selesai, berakhir), filter status/kondisi/pencarian/urutan di URL dengan paginasi, tabel paling mendesak di atas (terlambat dulu, makin lama makin atas), kolom kabar terakhir dengan lencana kondisi, jadwal kabar berikutnya, tombol WhatsApp adopter (wa.me). Modal "Catat Follow-Up" (dari baris atau tombol "Catat Follow-Up Baru" dengan pencarian adopsi) memakai aturan backend: tanggal tidak boleh masa depan atau sebelum serah terima, kondisi selain Sehat wajib dicatat, pesan galat backend tampil di bawah isian. Adopsi yang berakhir (Meninggal) tidak bisa dicatat lagi; ada peringatan sebelum memilih Meninggal. Riwayat per adopsi (`?riwayat=ID`) bisa mengubah dan menghapus catatan untuk mengoreksi salah catat. **Laporan adopter:** tab Menunggu (bawaan), Dicatat, Ditolak, Semua; "Catat sebagai pembaruan" dengan catatan admin opsional, "Tolak" dengan alasan wajib minimal 5 karakter yang terlihat oleh adopter; aturan bisnis dari backend (mis. pemantauan sudah berakhir) ditampilkan apa adanya. **Tidak dibuat karena tidak ada di backend:** kolom "Tahapan Monitoring" (Minggu ke-1 dst.) dan status adaptasi tiga tingkat dari prototipe diganti lima kondisi backend; kartu "Respon WhatsApp 100%" dan "Jadwal cek minggu ini" tidak punya sumber data. **Belum diverifikasi:** sisi adopter yang mengirim laporan (M adopter), pengingat otomatis ke adopter yang terlambat (modul notifikasi M05 memakainya), dan tampilan dengan puluhan adopsi per halaman.
 
 ### dev-frontend-10: CMS Artikel Admin
 

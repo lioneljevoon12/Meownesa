@@ -22,6 +22,8 @@ export interface ItemNav {
   peran: Peran[];
   /** Lencana tetap seperti prototipe; hitungan dinamis menyusul di dasbor (M05). */
   lencana?: { teks: string; kelas: string };
+  /** Alamat lain yang tetap menandai menu ini aktif (halaman saudara). */
+  alias?: string[];
 }
 
 // Urutan dan nama mengikuti prototipe components/admin-layout.js.
@@ -31,7 +33,7 @@ export const NAV: ItemNav[] = [
   { id: 'feeding', label: 'Feeding Log Harian', ikon: Utensils, href: '/admin/feeding', peran: ['admin'] },
   { id: 'health', label: 'Rekam Medis & Klinik', ikon: Stethoscope, href: '/admin/kesehatan', peran: ['admin'] },
   { id: 'adoptions', label: 'Screening Adopsi', ikon: ClipboardCheck, href: '/admin/adopsi', peran: ['admin'] },
-  { id: 'monitoring', label: 'Monitoring Pasca-Adopsi', ikon: HeartHandshake, href: '/admin/pasca-adopsi', peran: ['admin'] },
+  { id: 'monitoring', label: 'Monitoring Pasca-Adopsi', ikon: HeartHandshake, href: '/admin/pasca-adopsi', peran: ['admin'], alias: ['/admin/laporan-adopter'] },
   { id: 'cms', label: 'CMS Artikel & Edukasi', ikon: BookOpen, href: '/admin/artikel', peran: ['admin'] },
   {
     id: 'superadmin',
@@ -53,6 +55,7 @@ export interface JudulHalaman {
 /** Judul topbar dan breadcrumb per alamat (prototipe mengirimnya lewat atribut data-*). */
 export function judulUntuk(path: string): JudulHalaman {
   if (/^\/admin\/adopsi\/\d+$/.test(path)) return { judul: 'Review Pengajuan Adopsi', breadcrumb: 'Screening Adopsi' };
+  if (path === '/admin/laporan-adopter') return { judul: 'Laporan Adopter', breadcrumb: 'Monitoring Pasca-Adopsi' };
   if (path === '/admin/notifikasi') return { judul: 'Notifikasi & Pengingat', breadcrumb: 'Notifikasi' };
   if (path === '/admin/kucing/baru') return { judul: 'Tambah Kucing Baru', breadcrumb: 'Data Populasi Kucing' };
   if (/^\/admin\/kucing\/\d+$/.test(path)) return { judul: 'Ubah Data Kucing', breadcrumb: 'Data Populasi Kucing' };

@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LABEL_PERAN } from '@/lib/peran';
 import { useSesi } from '@/features/sesi/sesi-provider';
-import { judulUntuk, menuUntuk } from '../nav';
+import { judulUntuk, menuUntuk, type ItemNav } from '../nav';
 import { LoncengNotifikasi } from './lonceng-notifikasi';
 
 const inisial = (nama: string) =>
@@ -43,7 +43,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', esc);
   }, [terbuka]);
 
-  const aktif = (href: string) => (href === '/admin' ? path === '/admin' : path === href || path.startsWith(`${href}/`));
+  const cocok = (href: string) => (href === '/admin' ? path === '/admin' : path === href || path.startsWith(`${href}/`));
+  const aktif = (m: ItemNav) => cocok(m.href) || !!m.alias?.some(cocok);
 
   return (
     <div className="flex min-h-screen flex-1 bg-cream">
@@ -78,7 +79,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
             <nav className="space-y-1.5 p-4 text-xs font-semibold">
               {menu.map((m) => {
-                const on = aktif(m.href);
+                const on = aktif(m);
                 return (
                   <Link
                     key={m.id}
