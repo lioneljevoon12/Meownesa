@@ -1,3 +1,4 @@
+import { revalidateTag } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { asalSah, bacaSesi, hapusSesi, ipKlien, panggilBackend } from '@/lib/sesi';
 import { ASAL_DITOLAK, galat, TIDAK_TERJANGKAU } from '@/lib/sesi-rute';
@@ -41,6 +42,9 @@ async function teruskan(req: NextRequest, ctx: Ctx): Promise<NextResponse> {
     duplex: mengubah && !!req.body,
   });
   if (!res) return TIDAK_TERJANGKAU();
+
+  // Artikel yang disimpan, diarsipkan, atau dihapus admin harus langsung hilang/berubah di web publik, bukan menunggu cache 60 detik.
+  if (mengubah && res.ok && jalur[0] === 'admin' && jalur[1] === 'artikel') revalidateTag('artikel', { expire: 0 });
 
   const h = new Headers({ 'Cache-Control': 'no-store' });
   for (const k of HEADER_BALASAN) {

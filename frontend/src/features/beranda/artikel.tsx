@@ -15,7 +15,7 @@ interface ArtikelRingkas {
 }
 
 export async function artikelUnggulan(limit = 3) {
-  return (await get<ArtikelRingkas[]>('artikel/featured', { limit }, { revalidate: 60 })).data;
+  return (await get<ArtikelRingkas[]>('artikel/featured', { limit }, { revalidate: 60, tags: ['artikel'] })).data;
 }
 
 const tanggal = (iso: string | null) =>
