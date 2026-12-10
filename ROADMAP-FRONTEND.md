@@ -21,7 +21,7 @@
 | **dev-frontend-07** | Antrean Adopsi Admin (Screening, Keputusan, Catatan, Serah Terima, BAST) | MEOW-F-19 s/d 24, BR-05 s/d 08 | ✅ **SELESAI** |
 | **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ✅ **SELESAI** |
 | **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ✅ **SELESAI** |
-| **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ⏳ Belum |
+| **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ✅ **SELESAI** |
 | **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ⏳ Belum |
 | **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ⏳ Belum |
 | **dev-frontend-13** | Portal Adopter (Kucing Saya & Kirim Laporan Kondisi) | MEOW-F-26, BR-13 | ⏳ Belum |
@@ -152,7 +152,8 @@
 - **Halaman:** `/admin/artikel` (daftar + status), editor (judul, isi Markdown dengan pratinjau, kategori, thumbnail, terbitkan/arsipkan).
 - **API:** `GET/POST/PUT/DELETE /api/admin/artikel`, `POST/DELETE .../artikel/{id}/thumbnail`.
 - **Rujukan prototipe:** `src/admin/cms.html`.
-- **Kriteria Keberhasilan:** [ ] Pratinjau Markdown sama dengan tampilan publik. [ ] Thumbnail dengan pratinjau dan batas ukuran.
+- **Kriteria Keberhasilan:** [x] Pratinjau Markdown sama dengan tampilan publik. [x] Thumbnail dengan pratinjau dan batas ukuran.
+- **Catatan implementasi:** `/admin/artikel` mengikuti prototipe `cms.html`: banner, empat kartu (total, published, draft, headline beranda), tab status dengan jumlah, filter kategori dan pencarian di URL, paginasi, tabel dengan thumbnail kecil, cuplikan, kategori, tanggal terbit atau dibuat, penulis, status. Aksi per baris: Terbitkan/Arsipkan/Terbitkan ulang sekali ketuk, lihat di web (hanya yang terbit), ubah, dan hapus dengan konfirmasi. Editor berupa modal: judul, kategori, status, sorotan beranda (headline dan sematkan, hanya aktif bila Published, sesuai aturan backend), slug opsional, isi Markdown dengan toolbar (H2, H3, tebal, miring, poin, angka, kutipan, tautan, garis) yang menyisipkan sintaks pada pilihan teks, penghitung 50.000 karakter, dan tab Pratinjau yang memakai komponen `Markdown` yang sama dengan halaman publik (judul ikut ditampilkan), sehingga hasilnya identik. Thumbnail: pilih berkas dengan pratinjau, cek format dan batas 5 MB di peramban, cek dimensi oleh backend, ganti atau hapus (diterapkan saat simpan). Bila artikel tersimpan tetapi thumbnail gagal, editor tetap terbuka dengan pesan jelas dan simpan berikutnya hanya mengubah artikel itu (tidak membuat ganda). **Tidak dibuat karena tidak ada di backend:** galeri banyak foto, penulis dan waktu baca yang bisa diisi (penulis otomatis akun yang login, ringkasan otomatis dari isi), garis bawah (penyaji Markdown publik tidak mengenalinya), dan editor WYSIWYG (diganti Markdown sesuai roadmap). Kategori prototipe (Komunitas, Karya Mahasiswa, Pengumuman) diganti lima kategori backend. **Belum diverifikasi:** halaman publik menyimpan cache sampai 1 menit (revalidate 60 detik), jadi artikel yang diarsipkan atau dihapus bisa masih tampil sebentar di web publik; unggah thumbnail lewat pilih berkas asli (diuji lewat berkas bentukan skrip); daftar dengan lebih dari satu halaman.
 
 ### dev-frontend-11: Laporan, Ekspor & Impor
 
