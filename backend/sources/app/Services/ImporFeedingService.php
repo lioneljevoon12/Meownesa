@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Kucing;
 use App\Models\Lokasi;
+use App\Models\PemberianMakan;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -77,7 +78,8 @@ class ImporFeedingService
             }
 
             if (! $galat && $simulasi) {
-                $item['status'] = 'valid';
+                // Baris yang pernah diimpor (UUID turunan sama) akan dilewati saat impor sungguhan, jadi simulasi melaporkannya sama.
+                $item['status'] = PemberianMakan::where('client_uuid', $data['client_uuid'])->exists() ? 'sudah_ada' : 'valid';
             } elseif (! $galat) {
                 try {
                     [$catatan, $dibuat] = $this->feeding->simpan($data + ['id_user' => $admin->id_user]);

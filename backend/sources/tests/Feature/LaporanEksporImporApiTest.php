@@ -305,6 +305,18 @@ class LaporanEksporImporApiTest extends TestCase
         $this->assertSame(0, AuditLog::where('aktivitas', 'IMPOR_FEEDING')->count());
     }
 
+    public function test_simulasi_setelah_impor_melaporkan_baris_yang_sudah_ada(): void
+    {
+        $csv = "tanggal;lokasi;status\n2026-10-01;Danau;Tuntas\n2026-10-02;Danau;Belum\n";
+        $this->impor("tanggal;lokasi;status\n2026-10-01;Danau;Tuntas\n")->assertOk()->assertJsonPath('data.ringkasan.dibuat', 1);
+
+        $this->impor($csv, true)->assertOk()
+            ->assertJsonPath('data.ringkasan.sudah_ada', 1)->assertJsonPath('data.ringkasan.valid', 1)->assertJsonPath('data.ringkasan.ditolak', 0)
+            ->assertJsonPath('data.hasil.0.status', 'sudah_ada')->assertJsonPath('data.hasil.1.status', 'valid');
+
+        $this->assertSame(1, PemberianMakan::count());
+    }
+
     public function test_impor_ulang_berkas_yang_sama_tidak_menggandakan_data(): void
     {
         $csv = "tanggal,lokasi,status\n2026-10-01,Danau,Tuntas\n2026-10-02,Danau,Belum\n";

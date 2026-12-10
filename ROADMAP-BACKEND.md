@@ -677,6 +677,7 @@
   - **Ekspor** ditulis bertahap per 500 baris (hemat memori), UTF-8 + BOM, pemisah bawaan titik koma (Excel Indonesia). Sel yang diawali `= + - @` tab/CR diberi awalan apostrof (CSV injection). Ekspor pengajuan memuat nama + kontak tetapi TIDAK alamat/dokumen. Karena memuat data pribadi, setiap ekspor dicatat di audit log (`EKSPOR`), padahal middleware audit hanya mencatat perubahan data (dicatat manual lewat `AuditLogger`).
   - **Impor feeding** menerima pemisah `;` `,` atau tab (dideteksi dari judul), judul kolom tidak peka huruf besar/kecil, sandi Windows-1252 dikonversi, tanggal `YYYY-MM-DD` / `DD/MM/YYYY` / `DD-MM-YYYY`, status `Done`/`Not yet` dikenali. Maks 2000 baris dan 2 MB. UUID tiap baris diturunkan deterministik dari (tanggal, lokasi, kucing) sehingga mengunggah ulang tidak menggandakan data. Tiap baris mandiri, dilaporkan `dibuat | sudah_ada | ditolak | valid` dengan nomor baris asli. Kucing yang sudah tiada tetap boleh diimpor (data historis); aturan tanggal masa depan dan duplikat tetap berlaku. Audit `IMPOR_FEEDING` hanya bila ada data baru (simulasi dan impor ulang tidak dicatat).
   - Atribut audit (`LEWATI`/`AKTIVITAS_KHUSUS`) harus diset lewat `request()`, bukan FormRequest (salinan tidak sampai ke middleware).
+  - **Simulasi jujur (ditambah setelah dev-frontend-11):** baris yang sudah pernah diimpor (UUID turunan sama sudah ada) dilaporkan `sudah_ada` juga saat simulasi, sama dengan impor sungguhan; sebelumnya tampil `valid`.
 
 ---
 

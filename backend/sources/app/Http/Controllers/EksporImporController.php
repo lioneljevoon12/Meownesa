@@ -58,7 +58,7 @@ class EksporImporController extends Controller
 
         $r = $hasil['ringkasan'];
         $pesan = $simulasi
-            ? "Simulasi selesai: {$r['valid']} baris valid, {$r['ditolak']} ditolak. Tidak ada data yang disimpan."
+            ? "Simulasi selesai: {$r['valid']} baris valid, {$r['sudah_ada']} sudah ada, {$r['ditolak']} ditolak. Tidak ada data yang disimpan."
             : "Impor selesai: {$r['dibuat']} dibuat, {$r['sudah_ada']} sudah ada, {$r['ditolak']} ditolak.";
 
         return response()->json(['success' => true, 'message' => $pesan, 'data' => ['simulasi' => $simulasi] + $hasil]);

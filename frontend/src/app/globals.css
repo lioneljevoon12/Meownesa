@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body { background: #fff; }
+  /* Warna latar batang grafik dan lencana ikut tercetak. */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 @layer base {
   html { scroll-behavior: smooth; }
   body { @apply bg-cream font-body text-ink antialiased; }

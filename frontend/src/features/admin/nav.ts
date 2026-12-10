@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   BookOpen,
   ClipboardCheck,
   HeartHandshake,
@@ -34,6 +35,7 @@ export const NAV: ItemNav[] = [
   { id: 'health', label: 'Rekam Medis & Klinik', ikon: Stethoscope, href: '/admin/kesehatan', peran: ['admin'] },
   { id: 'adoptions', label: 'Screening Adopsi', ikon: ClipboardCheck, href: '/admin/adopsi', peran: ['admin'] },
   { id: 'monitoring', label: 'Monitoring Pasca-Adopsi', ikon: HeartHandshake, href: '/admin/pasca-adopsi', peran: ['admin'], alias: ['/admin/laporan-adopter'] },
+  { id: 'laporan', label: 'Laporan & Ekspor', ikon: BarChart3, href: '/admin/laporan', peran: ['admin'] },
   { id: 'cms', label: 'CMS Artikel & Edukasi', ikon: BookOpen, href: '/admin/artikel', peran: ['admin'] },
   {
     id: 'superadmin',

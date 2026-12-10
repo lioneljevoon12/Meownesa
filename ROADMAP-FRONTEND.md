@@ -22,7 +22,7 @@
 | **dev-frontend-08** | Feeding & Kesehatan Operasional (Rekap, Jatuh Tempo, Catat Massal) | MEOW-F-07 s/d 12 | ✅ **SELESAI** |
 | **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ✅ **SELESAI** |
 | **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ✅ **SELESAI** |
-| **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ⏳ Belum |
+| **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ✅ **SELESAI** |
 | **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ⏳ Belum |
 | **dev-frontend-13** | Portal Adopter (Kucing Saya & Kirim Laporan Kondisi) | MEOW-F-26, BR-13 | ⏳ Belum |
 | **dev-frontend-14** | PWA Offline untuk Petugas Lapangan (Sinkronisasi, Antrean Tulis, Pasang ke Layar Utama) | Tujuan proyek: mobilitas lapangan | ⏳ Belum |
@@ -159,7 +159,8 @@
 
 - **Halaman:** `/admin/laporan` (pilih bulan, ringkasan, grafik tren 2 s/d 24 bulan, tombol cetak), unduh CSV (kucing, feeding, kesehatan, adopsi), impor feeding dari CSV (simulasi dulu, lalu impor, hasil per baris).
 - **API:** `GET /api/admin/laporan/bulanan`, `/laporan/tren`, `/ekspor/{jenis}`, `POST /admin/impor/feeding`.
-- **Kriteria Keberhasilan:** [ ] Laporan dapat dicetak untuk pihak kampus. [ ] Impor menampilkan tabel hasil dengan nomor baris dan alasan penolakan; tombol impor sungguhan baru aktif setelah simulasi. [ ] Ekspor adopsi diberi peringatan memuat data pribadi.
+- **Kriteria Keberhasilan:** [x] Laporan dapat dicetak untuk pihak kampus. [x] Impor menampilkan tabel hasil dengan nomor baris dan alasan penolakan; tombol impor sungguhan baru aktif setelah simulasi. [x] Ekspor adopsi diberi peringatan memuat data pribadi.
+- **Catatan implementasi:** prototipe tidak punya halaman laporan, jadi tata letaknya mengikuti pola halaman admin lain; menu "Laporan & Ekspor" ditambahkan di sidebar. Bulan laporan dan rentang tren (6, 12, 24 bulan) tersimpan di URL (`?bulan=YYYY-MM&tren=`), nilai tidak sah jatuh ke bawaan (bulan berjalan WIB, 12 bulan). Isi laporan: populasi kucing, sterilisasi, feeding beserta tabel per lokasi, kesehatan per jenis, adopsi per status dan rata-rata hari proses, pemantauan pasca-adopsi; bulan berjalan diberi catatan belum final. Tren: grafik batang satu metrik per tampilan (skala jujur, bulan yang dilihat berwarna aksen) plus tabel semua metrik. Cetak memakai `window.print()` dengan gaya cetak: sidebar, topbar, pemilih, ekspor, dan impor disembunyikan, hanya dokumen laporan yang tercetak (A4). Ekspor CSV: pilihan rentang tanggal dan pemisah, diunduh lewat proxy bersesi sebagai blob; ekspor adopsi diberi peringatan data pribadi dan butuh konfirmasi "Ya, unduh data pribadi". Impor feeding dua langkah: simulasi dulu, tombol impor baru aktif bila simulasi menghasilkan baris valid; hasil per baris dengan nomor baris asli, status, dan alasan, disaring per status (otomatis ke "Ditolak" bila ada), contoh berkas bisa diunduh. **Perbaikan backend yang ikut:** simulasi impor kini melaporkan baris yang sudah pernah diimpor sebagai `sudah_ada` (sebelumnya `valid`, padahal impor sungguhan melewatinya). **Belum diverifikasi:** hasil cetak sungguhan di kertas atau dialog cetak peramban (hanya aturan CSS cetak dan kelas yang diperiksa), unduhan berkas CSV sampai tersimpan di disk (diuji sampai pembuatan tautan unduh dan isi respons: BOM, pemisah, judul kolom), dan impor dengan ratusan baris.
 
 ### dev-frontend-12: Super Admin
 

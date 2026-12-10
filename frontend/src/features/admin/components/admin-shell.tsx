@@ -47,13 +47,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const aktif = (m: ItemNav) => cocok(m.href) || !!m.alias?.some(cocok);
 
   return (
-    <div className="flex min-h-screen flex-1 bg-cream">
+    <div className="flex min-h-screen flex-1 bg-cream print:block print:min-h-0 print:bg-white">
       {terbuka && <div className="fixed inset-0 z-40 bg-ink/50 lg:hidden" onClick={() => setTerbuka(false)} aria-hidden />}
 
       <aside
         id="admin-sidebar"
         aria-label="Navigasi admin"
-        className={`fixed inset-y-0 left-0 z-50 w-64 transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${terbuka ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 print:hidden transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${terbuka ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex h-full select-none flex-col justify-between overflow-y-auto border-r border-magenta-900/40 bg-ink text-white">
           <div>
@@ -122,7 +122,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-line bg-white px-4 shadow-sm sm:px-8">
+        <header className="sticky top-0 z-30 flex h-20 print:hidden items-center justify-between border-b border-line bg-white px-4 shadow-sm sm:px-8">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -156,7 +156,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-8 print:p-0">{children}</main>
       </div>
     </div>
   );
