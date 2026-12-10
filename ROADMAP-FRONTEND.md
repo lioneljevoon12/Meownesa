@@ -23,7 +23,7 @@
 | **dev-frontend-09** | Pemantauan Pasca-Adopsi & Kotak Masuk Laporan Adopter | MEOW-F-25 s/d 29, BR-13 | ✅ **SELESAI** |
 | **dev-frontend-10** | CMS Artikel Admin | MEOW-F-34 s/d 37 (sisi admin) | ✅ **SELESAI** |
 | **dev-frontend-11** | Laporan Bulanan, Tren, Ekspor CSV & Impor Feeding | Kebutuhan operasional | ✅ **SELESAI** |
-| **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ⏳ Belum |
+| **dev-frontend-12** | Super Admin (Akun Pengurus & Audit Log) | MEOW-F-41 s/d 44 | ✅ **SELESAI** |
 | **dev-frontend-13** | Portal Adopter (Kucing Saya & Kirim Laporan Kondisi) | MEOW-F-26, BR-13 | ⏳ Belum |
 | **dev-frontend-14** | PWA Offline untuk Petugas Lapangan (Sinkronisasi, Antrean Tulis, Pasang ke Layar Utama) | Tujuan proyek: mobilitas lapangan | ⏳ Belum |
 | **dev-frontend-15** | Penyempurnaan & Rilis (Aksesibilitas, SEO, Performa, Uji Alur, Deploy) | MEOW-NF-xx | ⏳ Belum |
@@ -167,7 +167,8 @@
 - **Halaman:** `/superadmin/akun` (undang pengurus, nonaktifkan, atur ulang kredensial), `/superadmin/audit` (log aktivitas dengan filter).
 - **API:** `GET/POST /api/superadmin/users`, `GET/PUT .../users/{id}`, `PUT .../users/{id}/status`, `POST .../users/{id}/reset-password`, `GET .../hak-akses`, `GET .../audit-logs` (+ `/audit-logs/opsi` untuk isi filter).
 - **Rujukan prototipe:** `src/admin/superadmin.html`, `audit.html`.
-- **Kriteria Keberhasilan:** [ ] Hanya terlihat dan terbuka untuk peran superadmin. [ ] Audit log dapat difilter dan dipaginasi; tautan aktivasi tidak tertampil kepada admin biasa.
+- **Kriteria Keberhasilan:** [x] Hanya terlihat dan terbuka untuk peran superadmin. [x] Audit log dapat difilter dan dipaginasi; tautan aktivasi tidak tertampil kepada admin biasa.
+- **Catatan implementasi:** alamat memakai jalur yang sudah dipasang di kerangka (M01): `/admin/pengurus` (akun dan hak akses) dan `/admin/audit`, bukan `/superadmin/*` seperti tertulis di atas. Menu hanya muncul untuk Super Admin, dan admin biasa yang mengetik alamatnya dikembalikan ke dasbor. **Akun:** kartu hitungan per peran, filter peran, status, dan pencarian di URL, paginasi, undang admin baru, dialog rincian (sesi aktif, status email undangan terakhir, 10 aktivitas terakhir), ubah nama dan email admin, tangguhkan dan aktifkan kembali, reset kredensial atau kirim ulang undangan, reset 2FA; tangguhkan, reset, dan reset 2FA meminta konfirmasi di tempat. Akun Super Admin hanya dapat dilihat. Tautan aktivasi tidak pernah dikirim backend ke peramban, hanya status pengirimannya. Matriks hak akses per peran ditampilkan di bawah daftar. **Audit:** filter modul dan aktivitas (pilihan dari `/audit-logs/opsi`), rentang tanggal WIB, urutan, dan saring per pengguna lewat klik nama; nilai URL yang tidak dikenal dibuang. Log hanya dapat dibaca, tanpa tombol "Bersihkan Log" seperti di prototipe. **Tidak dibuat karena tidak ada di backend:** tab Pengaturan Global, Master Zonasi, dan Backup pada `superadmin.html`. **Belum diverifikasi:** reset 2FA hanya diuji pada satu akun, dan email undangan memakai mailer uji (tidak ada pengiriman SMTP sungguhan).
 
 ### dev-frontend-13: Portal Adopter
 
