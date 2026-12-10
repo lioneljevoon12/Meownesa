@@ -10,6 +10,7 @@ import { wajibCatatan } from '@/features/pasca-adopsi/helpers';
 import type { Kondisi } from '@/features/pasca-adopsi/types';
 import { kirimLaporan } from '../aksi';
 import { PILIHAN_KONDISI } from '../helpers';
+import { PilihFoto } from './pilih-foto';
 import { MAKS_CATATAN, type AdopsiSaya } from '../types';
 
 interface Props {
@@ -22,6 +23,7 @@ function pesanUmum(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 429) return 'Batas pengiriman hari ini (10 laporan) sudah tercapai. Coba lagi besok.';
     if (e.status === 404) return 'Adopsi ini tidak ditemukan pada akun Anda.';
+    if (e.status === 413) return 'Ukuran seluruh foto terlalu besar. Kurangi jumlah atau ukuran foto.';
     if (e.status === 0) return e.message;
     return Object.keys(e.errors).length ? 'Periksa isian yang ditandai.' : e.message;
   }
@@ -33,6 +35,7 @@ export function DialogLaporan({ adopsi, tutup }: Props) {
   const router = useRouter();
   const [kondisi, setKondisi] = useState<Kondisi>('Sehat');
   const [catatan, setCatatan] = useState('');
+  const [foto, setFoto] = useState<File[]>([]);
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<ApiError | null>(null);
   const [umum, setUmum] = useState<string | null>(null);
@@ -65,7 +68,7 @@ export function DialogLaporan({ adopsi, tutup }: Props) {
     sibuk.current = true;
     setMemuat(true);
     try {
-      const res = await kirimLaporan(adopsi.id_serah_terima, { status_kondisi: kondisi, catatan });
+      const res = await kirimLaporan(adopsi.id_serah_terima, { status_kondisi: kondisi, catatan, foto });
       setBerhasil(res.message ?? 'Terima kasih! Kabar Anda sudah kami terima.');
       router.refresh();
     } catch (er) {
@@ -130,6 +133,14 @@ export function DialogLaporan({ adopsi, tutup }: Props) {
                 </>
               )}
             </Medan>
+
+            <PilihFoto
+              foto={foto}
+              onUbah={setFoto}
+              disabled={memuat}
+              galat={foto.map((_, i) => galat?.field(`foto.${i}`))}
+              umum={galat?.field('foto')}
+            />
 
             {kondisi === 'Meninggal' && (
               <p role="note" className="rounded-xl border border-sun/40 bg-sun-light px-3.5 py-2.5 text-xs font-semibold text-ink">

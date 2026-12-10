@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api';
 import { tanggalPanjang } from '@/lib/format';
 import { tautanWhatsApp } from '@/features/adopsi-admin/helpers';
 import { KELAS_KONDISI } from '@/features/pasca-adopsi/helpers';
+import { TombolBerkas } from '@/features/adopsi-admin/components/tombol-berkas';
 import { catatLaporan, tolakLaporan } from '../aksi';
 import { NAMA_LAPORAN, type Laporan, type StatusLaporan } from '../types';
 
@@ -111,6 +112,15 @@ export function KotakLaporan({ daftar }: { daftar: Laporan[] }) {
             </div>
 
             <p className="whitespace-pre-line rounded-2xl bg-cream/60 px-4 py-3 text-xs leading-relaxed text-ink-light">{l.catatan ?? 'Adopter tidak menulis catatan.'}</p>
+
+            {l.foto?.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Foto lampiran adopter">
+                <span className="text-[11px] font-semibold text-ink-muted">Foto dari adopter:</span>
+                {l.foto.map((f, i) => (
+                  <TombolBerkas key={f.id_foto} path={`admin/laporan-adopter/${l.id_laporan}/foto/${f.id_foto}`} label={`Foto ${i + 1}`} ikon="gambar" />
+                ))}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
               {wa && (

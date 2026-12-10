@@ -13,6 +13,8 @@ export interface Laporan {
   tanggal_laporan: string;
   status_kondisi: Kondisi;
   catatan: string | null;
+  /** Foto lampiran (privat): dibuka admin lewat permintaan bersesi; tiap pembukaan dicatat di audit log. */
+  foto: { id_foto: number; unduh: string }[];
   kucing: { id_kucing: number; kode_kucing: string; nama_kucing: string } | null;
   adopter: { nama: string; nomor_whatsapp: string | null; email: string | null } | null;
   id_pasca_adopsi: number | null;

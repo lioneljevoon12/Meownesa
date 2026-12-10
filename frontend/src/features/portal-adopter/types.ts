@@ -30,12 +30,22 @@ export interface RiwayatResmi {
   catatan: string | null;
 }
 
+/** Maksimal foto per kabar dan batas ukuran per foto (sama dengan FotoLaporanAdopterService di backend). */
+export const MAKS_FOTO = 3;
+
+/** Foto lampiran kabar. Berkasnya privat: dibuka lewat permintaan bersesi, `unduh` hanya penanda. */
+export interface FotoLaporan {
+  id_foto: number;
+  unduh: string;
+}
+
 /** Kabar yang pernah saya kirim, beserta nasibnya. `alasan_ditolak` hanya terisi bila ditolak. */
 export interface LaporanSaya {
   id_laporan: number;
   tanggal: string;
   kondisi: Kondisi;
   catatan: string | null;
+  foto: FotoLaporan[];
   status: StatusLaporan;
   alasan_ditolak: string | null;
 }
@@ -52,4 +62,5 @@ export interface HasilKirimLaporan {
   tanggal: string;
   kondisi: Kondisi;
   status: StatusLaporan;
+  jumlah_foto: number;
 }

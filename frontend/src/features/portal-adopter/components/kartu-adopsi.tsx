@@ -75,7 +75,7 @@ export function KartuAdopsi({ adopsi }: { adopsi: DetailAdopsi }) {
         <section aria-labelledby={`${idJudul}-laporan`}>
           <h3 id={`${idJudul}-laporan`} className="font-display text-sm font-extrabold text-ink">Kabar yang Anda kirim</h3>
           <p className="mb-3 mt-0.5 text-[11px] text-ink-muted">Menampilkan 20 kabar terbaru.</p>
-          <DaftarLaporanSaya daftar={adopsi.laporan_saya} />
+          <DaftarLaporanSaya daftar={adopsi.laporan_saya} idSerahTerima={adopsi.id_serah_terima} />
         </section>
         <section aria-labelledby={`${idJudul}-riwayat`}>
           <h3 id={`${idJudul}-riwayat`} className="font-display text-sm font-extrabold text-ink">Riwayat pemantauan resmi</h3>

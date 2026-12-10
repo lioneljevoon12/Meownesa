@@ -2,10 +2,12 @@ import { History, Info } from 'lucide-react';
 import { tanggalPanjang } from '@/lib/format';
 import { KELAS_KONDISI } from '@/features/pasca-adopsi/helpers';
 import { ARTI_STATUS_LAPORAN, KELAS_STATUS_LAPORAN, NAMA_STATUS_LAPORAN } from '../helpers';
+import { pathFotoAdopter } from '../aksi';
 import type { LaporanSaya, RiwayatResmi } from '../types';
+import { FotoKabar } from './foto-kabar';
 
 /** Kabar yang pernah dikirim adopter, dengan status tinjauan; yang ditolak menampilkan alasan dari pengurus. */
-export function DaftarLaporanSaya({ daftar }: { daftar: LaporanSaya[] }) {
+export function DaftarLaporanSaya({ daftar, idSerahTerima }: { daftar: LaporanSaya[]; idSerahTerima: number }) {
   if (daftar.length === 0) {
     return <p className="rounded-2xl border border-dashed border-line-dark px-4 py-5 text-center text-xs text-ink-muted">Belum ada kabar yang Anda kirim untuk kucing ini.</p>;
   }
@@ -22,6 +24,7 @@ export function DaftarLaporanSaya({ daftar }: { daftar: LaporanSaya[] }) {
             </span>
           </div>
           <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-light">{l.catatan ?? <span className="text-ink-muted">Tanpa catatan.</span>}</p>
+          <FotoKabar foto={l.foto ?? []} keterangan={`kabar ${tanggalPanjang(l.tanggal)}`} pathFoto={(idFoto) => pathFotoAdopter(idSerahTerima, l.id_laporan, idFoto)} />
           {l.status === 'DITOLAK' ? (
             <p className="mt-3 flex items-start gap-2 rounded-xl border border-coral/30 bg-coral-light px-3 py-2 text-xs text-coral">
               <Info className="mt-px h-4 w-4 flex-shrink-0" aria-hidden />
