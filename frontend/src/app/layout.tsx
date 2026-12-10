@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Baloo_2, Plus_Jakarta_Sans, Space_Mono } from 'next/font/google';
+import { Suspense } from 'react';
+import { IndikatorNavigasi } from '@/components/indikator-navigasi';
 import './globals.css';
 
 const baloo = Baloo_2({ subsets: ['latin'], weight: ['500', '600', '700', '800'], variable: '--font-baloo' });
@@ -16,7 +18,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${baloo.variable} ${jakarta.variable} ${spaceMono.variable}`}>
-      <body className="flex min-h-screen flex-col overflow-x-hidden">{children}</body>
+      <body className="flex min-h-screen flex-col overflow-x-hidden"><Suspense fallback={null}>
+          <IndikatorNavigasi />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }
